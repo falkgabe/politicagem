@@ -7,6 +7,7 @@ Exemplos:
     python -m politicagem_ingest perfis
     python -m politicagem_ingest presencas --anos 2023-2026
     python -m politicagem_ingest proposicoes --anos 2019-2026
+    python -m politicagem_ingest resumos         # recalcula os resumos que o site lê
     python -m politicagem_ingest diario          # o que roda toda noite
 """
 
@@ -109,6 +110,14 @@ def cmd_proposicoes(con, anos: list[int]) -> None:
         print(f"proposições {ano}: {n_p} proposições, {n_a} autorias")
 
 
+def cmd_resumos(con) -> None:
+    with banco.execucao(con, "resumos") as info:
+        contagens = banco.atualizar_resumos(con)
+        info["linhas"] = sum(contagens.values())
+    for tabela, n in contagens.items():
+        print(f"{tabela}: {n} linhas")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(prog="politicagem_ingest")
     sub = p.add_subparsers(dest="comando", required=True)
@@ -120,6 +129,7 @@ def main() -> None:
     for nome, ajuda in (("presencas", "eventos e presenças"), ("proposicoes", "proposições e autores")):
         c = sub.add_parser(nome, help=ajuda)
         c.add_argument("--anos", default=None, help="ex.: 2023-2026 (padrão: ano passado e atual)")
+    sub.add_parser("resumos", help="recalcula os resumos que o site lê")
     sub.add_parser("diario", help="tudo o que roda toda noite")
     args = p.parse_args()
 
@@ -142,6 +152,8 @@ def main() -> None:
             cmd_presencas(con, _anos(args.anos) if args.anos else recentes)
         elif args.comando == "proposicoes":
             cmd_proposicoes(con, _anos(args.anos) if args.anos else recentes)
+        elif args.comando == "resumos":
+            cmd_resumos(con)
         elif args.comando == "diario":
             cmd_migrar(con)
             cmd_deputados(con)
@@ -149,6 +161,7 @@ def main() -> None:
             cmd_presencas(con, recentes)
             cmd_proposicoes(con, list(range(INICIO_LEGISLATURA_ATUAL, ano_atual + 1)))
             cmd_perfis(con)
+            cmd_resumos(con)
 
 
 def executar() -> None:

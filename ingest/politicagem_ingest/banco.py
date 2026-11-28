@@ -215,3 +215,61 @@ def substituir_perfil(con: psycopg.Connection, id_deputado: int, partes: dict, p
             if linhas:
                 marcadores = ", ".join(["%s"] * n_colunas)
                 cur.executemany(f"insert into {tabela} values ({marcadores})", linhas)
+
+
+RESUMOS = (
+    (
+        "resumo_gastos_mensal",
+        """
+        insert into resumo_gastos_mensal (id_deputado, ano, mes, total)
+        select id_deputado, ano, mes, sum(valor_liquido)
+        from despesas
+        where id_deputado is not null and ano is not null and mes is not null
+        group by id_deputado, ano, mes
+        """,
+    ),
+    (
+        "resumo_gastos_anual",
+        """
+        insert into resumo_gastos_anual (id_deputado, ano, total)
+        select id_deputado, ano, sum(total) from resumo_gastos_mensal group by id_deputado, ano
+        """,
+    ),
+    (
+        "resumo_gastos_categoria",
+        """
+        insert into resumo_gastos_categoria (id_deputado, ano, tipo_despesa, total)
+        select id_deputado, ano, coalesce(tipo_despesa, 'Não informado'), sum(valor_liquido)
+        from despesas
+        where id_deputado is not null and ano is not null
+        group by id_deputado, ano, coalesce(tipo_despesa, 'Não informado')
+        """,
+    ),
+    (
+        "resumo_presenca",
+        """
+        insert into resumo_presenca (id_deputado, ano, dias_presente, dias_sessao)
+        select id_deputado, ano, dias_presente, dias_sessao from presenca_plenario_anual
+        """,
+    ),
+    (
+        "resumo_proposicoes",
+        """
+        insert into resumo_proposicoes (id_deputado, total, como_primeiro_autor, viraram_lei, arquivadas,
+            em_tramitacao)
+        select id_deputado, total, como_primeiro_autor, viraram_lei, arquivadas, em_tramitacao
+        from proposicoes_resumo_deputado
+        """,
+    ),
+)
+
+
+def atualizar_resumos(con: psycopg.Connection) -> dict[str, int]:
+    """Recalcula as tabelas de resumo que o site lê. Tudo numa transação: o site nunca vê tabela vazia."""
+    contagens = {}
+    with con.cursor() as cur:
+        for tabela, consulta in RESUMOS:
+            cur.execute(f"delete from {tabela}")
+            cur.execute(consulta)
+            contagens[tabela] = cur.rowcount
+    return contagens
