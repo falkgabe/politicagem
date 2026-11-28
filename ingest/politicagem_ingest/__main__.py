@@ -81,5 +81,19 @@ def main() -> None:
             cmd_despesas(con, recentes)
 
 
+def executar() -> None:
+    """Roda main() e garante que nenhum erro impresso no log mostre a senha do banco."""
+    import sys
+    import traceback
+
+    try:
+        main()
+    except SystemExit:
+        raise
+    except BaseException:
+        print(banco.ocultar(traceback.format_exc()), file=sys.stderr)
+        raise SystemExit(1) from None
+
+
 if __name__ == "__main__":
-    main()
+    executar()
