@@ -49,7 +49,7 @@ npm run dev   # sem .env.local, usa dados de exemplo inventados
 ```
 
 Para ver dados reais, copie `web/.env.example` para `web/.env.local` e preencha a URL do projeto e a chave
-pública (publishable) do Supabase.
+pública (publishable) do Supabase, nas variáveis `NEXT_SUPABASE_URL` e `NEXT_SUPABASE_PUBLISHABLE_KEY`.
 
 O site lê tabelas de resumo (`resumo_*`) e a view `deputados_atuais`, recalculadas pelo comando `resumos` ao fim
 da carga diária.

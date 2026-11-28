@@ -1,7 +1,8 @@
 // Leitura do banco pela API REST do Supabase, só com a chave pública (o banco só permite leitura).
 
-const URL_BASE = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const CHAVE = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+// Aceita os nomes com ou sem "PUBLIC": o site só lê o banco no servidor, então os dois funcionam.
+const URL_BASE = process.env.NEXT_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
+const CHAVE = process.env.NEXT_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 /** Sem as duas variáveis, o site mostra dados de exemplo (útil para testar sem o banco). */
 export const temBanco = Boolean(URL_BASE && CHAVE);
