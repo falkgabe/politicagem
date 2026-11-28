@@ -102,10 +102,10 @@ def execucao(con: psycopg.Connection, fonte: str) -> Iterator[dict]:
 
 
 def gravar_deputados(con: psycopg.Connection, linhas: Iterable[tuple]) -> int:
-    n = 0
+    linhas = list(linhas)
     with con.cursor() as cur:
-        for linha in linhas:
-            cur.execute(
+        # executemany manda tudo em lote (pipeline): uma ida ao banco, não milhares.
+        cur.executemany(
                 """
                 insert into deputados (id, nome, nome_civil, sexo, data_nascimento, data_falecimento,
                     uf_nascimento, municipio_nascimento, id_legislatura_inicial, id_legislatura_final)
@@ -118,17 +118,15 @@ def gravar_deputados(con: psycopg.Connection, linhas: Iterable[tuple]) -> int:
                     id_legislatura_final = excluded.id_legislatura_final,
                     atualizado_em = now()
                 """,
-                linha,
+                linhas,
             )
-            n += 1
-    return n
+    return len(linhas)
 
 
 def gravar_exercicio(con: psycopg.Connection, linhas: Iterable[tuple]) -> int:
-    n = 0
+    linhas = list(linhas)
     with con.cursor() as cur:
-        for linha in linhas:
-            cur.execute(
+        cur.executemany(
                 """
                 insert into deputados_exercicio_diario
                     (data, id_deputado, nome, sigla_partido, sigla_uf, id_legislatura, email)
@@ -138,10 +136,9 @@ def gravar_exercicio(con: psycopg.Connection, linhas: Iterable[tuple]) -> int:
                     sigla_uf = excluded.sigla_uf, id_legislatura = excluded.id_legislatura,
                     email = excluded.email
                 """,
-                linha,
+                linhas,
             )
-            n += 1
-    return n
+    return len(linhas)
 
 
 def substituir_despesas_do_ano(
