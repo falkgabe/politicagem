@@ -153,3 +153,65 @@ def substituir_despesas_do_ano(
                 copia.write_row(linha)
                 n += 1
     return n
+
+
+def substituir_ano(
+    con: psycopg.Connection,
+    tabela: str,
+    ano_arquivo: int,
+    colunas: tuple[str, ...],
+    linhas: Iterable[tuple],
+    chave: str | None = None,
+) -> int:
+    """Recarrega o ano inteiro de uma tabela, numa só transação.
+
+    Com `chave`, também apaga linhas de outros anos que reaparecem no arquivo deste ano
+    (por exemplo, um evento remarcado de um ano para outro).
+    """
+    lista = ", ".join(colunas)
+    n = 0
+    with con.cursor() as cur:
+        cur.execute("drop table if exists _carga")
+        cur.execute(f"create temp table _carga (like {tabela} including defaults) on commit drop")
+        with cur.copy(f"copy _carga ({lista}) from stdin") as copia:
+            for linha in linhas:
+                copia.write_row(linha)
+                n += 1
+        cur.execute(f"delete from {tabela} where ano_arquivo = %s", (ano_arquivo,))
+        if chave:
+            cur.execute(f"delete from {tabela} where {chave} in (select {chave} from _carga)")
+        cur.execute(f"insert into {tabela} ({lista}) select {lista} from _carga")
+    return n
+
+
+def substituir_perfil(con: psycopg.Connection, id_deputado: int, partes: dict, perfil_mod) -> None:
+    """Regrava o perfil, a trajetória, os mandatos, as profissões e as ocupações de um deputado."""
+    linha = perfil_mod.linha_perfil(partes["detalhe"])
+    with con.cursor() as cur:
+        cur.execute(
+            """
+            insert into deputados_perfil (id_deputado, nome_eleitoral, sigla_partido, sigla_uf, situacao,
+                condicao_eleitoral, escolaridade, email, telefone_gabinete, sala_gabinete, predio_gabinete,
+                url_website, redes_sociais)
+            values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            on conflict (id_deputado) do update set
+                nome_eleitoral = excluded.nome_eleitoral, sigla_partido = excluded.sigla_partido,
+                sigla_uf = excluded.sigla_uf, situacao = excluded.situacao,
+                condicao_eleitoral = excluded.condicao_eleitoral, escolaridade = excluded.escolaridade,
+                email = excluded.email, telefone_gabinete = excluded.telefone_gabinete,
+                sala_gabinete = excluded.sala_gabinete, predio_gabinete = excluded.predio_gabinete,
+                url_website = excluded.url_website, redes_sociais = excluded.redes_sociais,
+                atualizado_em = now()
+            """,
+            linha,
+        )
+        for tabela, linhas, n_colunas in (
+            ("deputados_historico", perfil_mod.linhas_historico(id_deputado, partes["historico"]), 8),
+            ("deputados_mandatos_externos", perfil_mod.linhas_mandatos_externos(id_deputado, partes["mandatos"]), 7),
+            ("deputados_profissoes", perfil_mod.linhas_profissoes(id_deputado, partes["profissoes"]), 2),
+            ("deputados_ocupacoes", perfil_mod.linhas_ocupacoes(id_deputado, partes["ocupacoes"]), 5),
+        ):
+            cur.execute(f"delete from {tabela} where id_deputado = %s", (id_deputado,))
+            if linhas:
+                marcadores = ", ".join(["%s"] * n_colunas)
+                cur.executemany(f"insert into {tabela} values ({marcadores})", linhas)

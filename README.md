@@ -17,6 +17,16 @@ Plataforma aberta, gratuita e apartidária para consultar deputados federais e v
 | Cadastro de todos os deputados da história | arquivo `deputados.json` | diária |
 | Quem está em exercício hoje, com partido e UF | API `/deputados` | diária (uma foto por dia) |
 | Despesas da cota parlamentar (CEAP), desde 2008 | arquivos `Ano-{ano}.csv.zip` | diária (ano passado e atual) |
+| Perfil (escolaridade, e-mail e telefone do gabinete, site, redes sociais) | API `/deputados/{id}` | diária, para quem está em exercício |
+| Trajetória (posses, afastamentos, trocas de partido) e outros cargos eletivos | API `/historico`, `/mandatosExternos` | diária |
+| Profissões e ocupações declaradas | API `/profissoes`, `/ocupacoes` | diária |
+| Sessões, reuniões e presenças registradas | arquivos `eventos`, `eventosOrgaos`, `eventosPresencaDeputados` | diária (ano passado e atual) |
+| Proposições e autores | arquivos `proposicoes`, `proposicoesAutores` | diária (desde o início da legislatura atual) |
+
+Consultas prontas para o site:
+
+- `presenca_plenario_anual`: em quantos dias de sessão deliberativa do Plenário o deputado registrou presença, de quantos houve no ano.
+- `proposicoes_resumo_deputado`: propostas de lei (PL, PLP, PEC, PDL) de que é autor, quantas viraram lei, quantas foram arquivadas e quantas seguem em tramitação.
 
 Não guardamos CPF de parlamentares nem nomes de passageiros.
 

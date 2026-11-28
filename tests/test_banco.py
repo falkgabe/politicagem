@@ -26,7 +26,7 @@ def con():
 
 
 def test_migracao_roda_uma_vez_so(con):
-    assert banco.migrar(con) == ["0001_inicial.sql"]
+    assert banco.migrar(con) == ["0001_inicial.sql", "0002_perfil_presenca_proposicoes.sql"]
     assert banco.migrar(con) == []
 
 

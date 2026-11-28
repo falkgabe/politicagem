@@ -9,10 +9,10 @@ on:
       comando:
         description: "O que rodar"
         type: choice
-        options: [diario, deputados, despesas, migrar]
+        options: [diario, deputados, despesas, presencas, proposicoes, perfis, migrar]
         default: diario
       anos:
-        description: "Só para 'despesas': anos, ex. 2008-2026 (vazio = ano passado e atual)"
+        description: "Para despesas, presencas e proposicoes: anos, ex. 2008-2026 (vazio = ano passado e atual)"
         required: false
         default: ""
 
@@ -40,8 +40,8 @@ jobs:
           COMANDO: ${{ inputs.comando || 'diario' }}
           ANOS: ${{ inputs.anos }}
         run: |
-          if [ "$COMANDO" = "despesas" ] && [ -n "$ANOS" ]; then
-            python -m politicagem_ingest despesas --anos "$ANOS"
+          if [ -n "$ANOS" ] && [ "$COMANDO" = "despesas" -o "$COMANDO" = "presencas" -o "$COMANDO" = "proposicoes" ]; then
+            python -m politicagem_ingest "$COMANDO" --anos "$ANOS"
           else
             python -m politicagem_ingest "$COMANDO"
           fi
