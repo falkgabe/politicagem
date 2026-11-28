@@ -1,0 +1,4 @@
+{"dados": [
+{"uri": "https://dadosabertos.camara.leg.br/api/v2/deputados/170", "nome": "XAVIER FERREIRA", "idLegislaturaInicial": 1, "idLegislaturaFinal": 1, "nomeCivil": "Francisco Xavier Ferreira", "siglaSexo": "M", "urlRedeSocial": [], "urlWebsite": [], "dataNascimento": "1771-12-04", "dataFalecimento": "1838-04-23", "ufNascimento": "", "municipioNascimento": "Colonia"},
+{"uri": "https://dadosabertos.camara.leg.br/api/v2/deputados/220593", "nome": "Abilio Brunini", "idLegislaturaInicial": 57, "idLegislaturaFinal": 57, "nomeCivil": "ABILIO JACQUES BRUNINI MOUMER", "cpf": "00000000000", "siglaSexo": "M", "urlRedeSocial": [], "urlWebsite": [], "dataNascimento": "1984-01-31", "dataFalecimento": "", "ufNascimento": "MT", "municipioNascimento": "Cuiabá"}
+]}
