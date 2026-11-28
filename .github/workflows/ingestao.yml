@@ -1,0 +1,47 @@
+name: Ingestão diária
+
+on:
+  schedule:
+    # 08:00 UTC = 05:00 em Brasília, depois que a Câmara regera os arquivos (03:30 a 07:00 UTC).
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+    inputs:
+      comando:
+        description: "O que rodar"
+        type: choice
+        options: [diario, deputados, despesas, migrar]
+        default: diario
+      anos:
+        description: "Só para 'despesas': anos, ex. 2008-2026 (vazio = ano passado e atual)"
+        required: false
+        default: ""
+
+concurrency:
+  group: ingestao
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ingestao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      - name: Rodar ingestão
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          COMANDO: ${{ inputs.comando || 'diario' }}
+          ANOS: ${{ inputs.anos }}
+        run: |
+          if [ "$COMANDO" = "despesas" ] && [ -n "$ANOS" ]; then
+            python -m politicagem_ingest despesas --anos "$ANOS"
+          else
+            python -m politicagem_ingest "$COMANDO"
+          fi

@@ -1,2 +1,45 @@
 # politicagem
+
 Dados de políticos brasileiros para que a gente não transforme o futuro da nação em uma partida de futebol.
+
+Plataforma aberta, gratuita e apartidária para consultar deputados federais e ver, de forma clara e visual, como trabalham e como usam o dinheiro público. Todos os números vêm dos [Dados Abertos da Câmara dos Deputados](https://dadosabertos.camara.leg.br).
+
+## Como funciona
+
+1. **Toda noite**, às 05:00 (horário de Brasília), um robô do GitHub Actions baixa os dados mais recentes da Câmara.
+2. Os dados são gravados em um banco Postgres (Supabase).
+3. O site (em breve) lê esse banco e mostra uma página por deputado.
+
+## O que já é coletado
+
+| Dado | Fonte | Frequência |
+| --- | --- | --- |
+| Cadastro de todos os deputados da história | arquivo `deputados.json` | diária |
+| Quem está em exercício hoje, com partido e UF | API `/deputados` | diária (uma foto por dia) |
+| Despesas da cota parlamentar (CEAP), desde 2008 | arquivos `Ano-{ano}.csv.zip` | diária (ano passado e atual) |
+
+Não guardamos CPF de parlamentares nem nomes de passageiros.
+
+## Para quem vai mexer no código
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+pytest                      # testes de leitura dos arquivos
+```
+
+Com um banco (variável `SUPABASE_DB_URL`):
+
+```bash
+python -m politicagem_ingest migrar                    # cria as tabelas
+python -m politicagem_ingest deputados
+python -m politicagem_ingest despesas --anos 2008-2026 # carga histórica
+python -m politicagem_ingest diario                    # o que roda toda noite
+```
+
+Pastas:
+
+- `ingest/politicagem_ingest/`: scripts de coleta
+- `db/migrations/`: estrutura das tabelas, aplicada em ordem
+- `tests/`: testes, com amostras reais dos arquivos da Câmara
+- `.github/workflows/`: ingestão diária e testes
