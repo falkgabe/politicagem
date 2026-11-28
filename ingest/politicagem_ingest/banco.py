@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterable, Iterator
@@ -12,13 +13,45 @@ import psycopg
 PASTA_MIGRACOES = Path(__file__).resolve().parents[2] / "db" / "migrations"
 
 
+def _senha(url: str) -> str | None:
+    """Senha dentro de postgresql://usuario:SENHA@host..., sem depender de a URL ser válida."""
+    m = re.match(r"^[a-z]+://[^:/@]*:(.*)@[^@]*$", url, re.S)
+    return m.group(1) if m else None
+
+
+def ocultar(texto: str, url: str | None = None) -> str:
+    """Remove a senha do banco (inteira ou em pedaços) de qualquer mensagem de erro.
+
+    Os logs do GitHub Actions de um repositório público são públicos, e a tabela
+    execucoes_ingestao também: nenhuma mensagem pode carregar a senha.
+    """
+    url = url if url is not None else os.environ.get("SUPABASE_DB_URL", "")
+    senha = _senha(url) if url else None
+    if url:
+        texto = texto.replace(url, "postgresql://***")
+    if senha:
+        for parte in {senha, *re.split(r"[%@:/?#&]", senha)}:
+            if len(parte) >= 4:
+                texto = texto.replace(parte, "***")
+    return texto
+
+
 def conectar() -> psycopg.Connection:
     url = os.environ.get("SUPABASE_DB_URL")
     if not url:
         raise SystemExit(
             "Falta a variável SUPABASE_DB_URL (no GitHub: Settings → Secrets and variables → Actions)."
         )
-    return psycopg.connect(url, autocommit=False)
+    try:
+        return psycopg.connect(url, autocommit=False)
+    except (psycopg.ProgrammingError, ValueError):
+        # Erro de leitura da URL: a mensagem do psycopg repete trechos dela. Não mostrar.
+        raise SystemExit(
+            "SUPABASE_DB_URL está mal formatada. Causa comum: a senha tem caracteres especiais"
+            " (% @ : / ? # [ ] &). Troque a senha no Supabase por uma só com letras e números."
+        ) from None
+    except psycopg.Error as erro:
+        raise SystemExit(f"Não consegui conectar ao banco: {ocultar(str(erro), url)}") from None
 
 
 def migrar(con: psycopg.Connection) -> list[str]:
@@ -56,7 +89,7 @@ def execucao(con: psycopg.Connection, fonte: str) -> Iterator[dict]:
         with con.cursor() as cur:
             cur.execute(
                 "update execucoes_ingestao set status='erro', terminado_em=now(), detalhe=%s where id=%s",
-                (repr(erro)[:2000], id_execucao),
+                (ocultar(repr(erro))[:2000], id_execucao),
             )
         con.commit()
         raise
