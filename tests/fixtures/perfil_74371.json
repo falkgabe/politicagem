@@ -1,0 +1,18 @@
+{
+ "detalhe": {"id": 74371, "nomeCivil": "RUBENS OTONI GOMIDE", "cpf": "00000000000", "escolaridade": "Superior", "urlWebsite": null,
+   "redeSocial": ["https://twitter.com/https:", "https://www.facebook.com/rubensotoni", "https://www.instagram.com/rubensotoni", "https://www.instagram.com/rubensotoni"],
+   "ultimoStatus": {"id": 74371, "nome": "Rubens Otoni", "siglaPartido": "PT", "siglaUf": "GO", "idLegislatura": 57, "email": null, "nomeEleitoral": "Rubens Otoni",
+     "gabinete": {"nome": "471", "predio": "4", "sala": "471", "andar": "4", "telefone": "3215-5471", "email": "dep.rubensotoni@camara.leg.br"},
+     "situacao": "Exercício", "condicaoEleitoral": "Titular"}},
+ "historico": [
+   {"dataHora": "2023-02-01T12:05", "idLegislatura": 57, "siglaPartido": "PT", "siglaUf": "GO", "situacao": "Exercício", "condicaoEleitoral": "Titular", "descricaoStatus": "Entrada - Posse de Eleito Titular - Posse na Sessão Preparatória"},
+   {"dataHora": "2019-01-31T23:59", "idLegislatura": 55, "siglaPartido": "PT", "siglaUf": "GO", "situacao": "FIM_MANDATO", "condicaoEleitoral": "Titular", "descricaoStatus": "Saída - Afastamento definitivo - Término da Legislatura"},
+   {"dataHora": "2019-01-31T23:59", "idLegislatura": 55, "siglaPartido": "PT", "siglaUf": "GO", "situacao": "FIM_MANDATO", "condicaoEleitoral": "Titular", "descricaoStatus": "Saída - Afastamento definitivo - Término da Legislatura"}
+ ],
+ "mandatos": [
+   {"cargo": "Deputado(a) Estadual", "siglaUf": "GO", "municipio": null, "anoInicio": "1992", "anoFim": "1994", "siglaPartidoEleicao": "PT"},
+   {"cargo": "Deputado(a) Estadual", "siglaUf": "GO", "municipio": null, "anoInicio": "1999", "anoFim": "2003", "siglaPartidoEleicao": "PT"}
+ ],
+ "profissoes": [{"dataHora": "2018-11-19T15:36", "codTipoProfissao": 113, "titulo": "Consultor"}],
+ "ocupacoes": [{"titulo": null, "entidade": null, "entidadeUF": null, "entidadePais": null, "anoInicio": null, "anoFim": null}]
+}

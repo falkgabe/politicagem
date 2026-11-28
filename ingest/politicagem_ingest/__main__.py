@@ -4,6 +4,9 @@ Exemplos:
     python -m politicagem_ingest migrar
     python -m politicagem_ingest deputados
     python -m politicagem_ingest despesas --anos 2025-2026
+    python -m politicagem_ingest perfis
+    python -m politicagem_ingest presencas --anos 2023-2026
+    python -m politicagem_ingest proposicoes --anos 2019-2026
     python -m politicagem_ingest diario          # o que roda toda noite
 """
 
@@ -12,9 +15,12 @@ from __future__ import annotations
 import argparse
 from datetime import date, datetime, timezone
 
-from . import banco, deputados, despesas, fontes
+from . import arquivos_anuais, banco, deputados, despesas, fontes, perfil
 
 PRIMEIRO_ANO_DESPESAS = 2008
+# Início da legislatura atual (57ª, 2023-2027): proposições apresentadas desde então mudam de
+# situação com frequência, então são recarregadas toda noite.
+INICIO_LEGISLATURA_ATUAL = 2023
 
 
 def _anos(texto: str) -> list[int]:
@@ -52,6 +58,57 @@ def cmd_despesas(con, anos: list[int]) -> None:
         print(f"despesas {ano}: {info['linhas']} linhas")
 
 
+def cmd_perfis(con) -> None:
+    with con.cursor() as cur:
+        cur.execute(
+            "select id_deputado from deputados_exercicio_diario"
+            " where data = (select max(data) from deputados_exercicio_diario) order by id_deputado"
+        )
+        ids = [i for (i,) in cur.fetchall()]
+    with banco.execucao(con, "perfis") as info:
+        falhas = []
+        for id_deputado in ids:
+            try:
+                partes = perfil.baixar_deputado(id_deputado)
+                banco.substituir_perfil(con, id_deputado, partes, perfil)
+                con.commit()
+                info["linhas"] += 1
+            except Exception as erro:  # um deputado com problema não derruba os outros
+                con.rollback()
+                falhas.append(f"{id_deputado}: {banco.ocultar(repr(erro))[:200]}")
+        if falhas:
+            print(f"perfis com erro ({len(falhas)}):", *falhas[:20], sep="\n  ")
+        if len(falhas) > len(ids) // 10:
+            raise RuntimeError(f"{len(falhas)} de {len(ids)} perfis falharam")
+    print(f"perfis: {info['linhas']} de {len(ids)} deputados")
+
+
+def cmd_presencas(con, anos: list[int]) -> None:
+    a = arquivos_anuais
+    for ano in anos:
+        with banco.execucao(con, f"presencas_{ano}") as info:
+            n_ev = banco.substituir_ano(con, "eventos", ano, a.COLUNAS_EVENTOS,
+                                        a.linhas_eventos(a.baixar("eventos", ano), ano), chave="id")
+            banco.substituir_ano(con, "eventos_orgaos", ano, a.COLUNAS_EVENTOS_ORGAOS,
+                                 a.linhas_eventos_orgaos(a.baixar("eventosOrgaos", ano), ano))
+            n_pr = banco.substituir_ano(con, "eventos_presencas", ano, a.COLUNAS_PRESENCAS,
+                                        a.linhas_presencas(a.baixar("eventosPresencaDeputados", ano), ano))
+            info["linhas"] = n_ev + n_pr
+        print(f"presenças {ano}: {n_ev} eventos, {n_pr} presenças")
+
+
+def cmd_proposicoes(con, anos: list[int]) -> None:
+    a = arquivos_anuais
+    for ano in anos:
+        with banco.execucao(con, f"proposicoes_{ano}") as info:
+            n_p = banco.substituir_ano(con, "proposicoes", ano, a.COLUNAS_PROPOSICOES,
+                                       a.linhas_proposicoes(a.baixar("proposicoes", ano), ano), chave="id")
+            n_a = banco.substituir_ano(con, "proposicoes_autores", ano, a.COLUNAS_AUTORES,
+                                       a.linhas_autores(a.baixar("proposicoesAutores", ano), ano))
+            info["linhas"] = n_p + n_a
+        print(f"proposições {ano}: {n_p} proposições, {n_a} autorias")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(prog="politicagem_ingest")
     sub = p.add_subparsers(dest="comando", required=True)
@@ -59,7 +116,11 @@ def main() -> None:
     sub.add_parser("deputados", help="cadastro de deputados + foto do dia de quem está em exercício")
     d = sub.add_parser("despesas", help="despesas da cota parlamentar")
     d.add_argument("--anos", default=None, help="ex.: 2008-2026 ou 2025,2026 (padrão: ano passado e atual)")
-    sub.add_parser("diario", help="migrar + deputados + despesas do ano passado e do atual")
+    sub.add_parser("perfis", help="perfil, trajetória e redes sociais de quem está em exercício")
+    for nome, ajuda in (("presencas", "eventos e presenças"), ("proposicoes", "proposições e autores")):
+        c = sub.add_parser(nome, help=ajuda)
+        c.add_argument("--anos", default=None, help="ex.: 2023-2026 (padrão: ano passado e atual)")
+    sub.add_parser("diario", help="tudo o que roda toda noite")
     args = p.parse_args()
 
     ano_atual = date.today().year
@@ -75,10 +136,19 @@ def main() -> None:
             if min(anos) < PRIMEIRO_ANO_DESPESAS:
                 p.error(f"as despesas começam em {PRIMEIRO_ANO_DESPESAS}")
             cmd_despesas(con, anos)
+        elif args.comando == "perfis":
+            cmd_perfis(con)
+        elif args.comando == "presencas":
+            cmd_presencas(con, _anos(args.anos) if args.anos else recentes)
+        elif args.comando == "proposicoes":
+            cmd_proposicoes(con, _anos(args.anos) if args.anos else recentes)
         elif args.comando == "diario":
             cmd_migrar(con)
             cmd_deputados(con)
             cmd_despesas(con, recentes)
+            cmd_presencas(con, recentes)
+            cmd_proposicoes(con, list(range(INICIO_LEGISLATURA_ATUAL, ano_atual + 1)))
+            cmd_perfis(con)
 
 
 def executar() -> None:

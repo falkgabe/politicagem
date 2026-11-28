@@ -1,0 +1,36 @@
+{
+ "eventos": [
+   {"id": 85534, "dataHoraInicio": "2026-11-26T11:08:00", "dataHoraFim": "2026-11-26T11:55:00", "situacao": "Encerrada", "descricaoTipo": "Sessão Deliberativa", "localCamara": {"nome": "Plenário da Câmara dos Deputados"}},
+   {"id": 85535, "dataHoraInicio": "2026-11-26T15:00:00", "dataHoraFim": "2026-11-26T19:00:00", "situacao": "Encerrada (Final)", "descricaoTipo": "Sessão Deliberativa", "localCamara": {"nome": "Plenário da Câmara dos Deputados"}},
+   {"id": 85540, "dataHoraInicio": "2026-11-25T14:00:00", "dataHoraFim": "", "situacao": "Encerrada", "descricaoTipo": "Sessão Deliberativa", "localCamara": {"nome": "Plenário da Câmara dos Deputados"}},
+   {"id": 85600, "dataHoraInicio": "2026-12-02T14:00:00", "dataHoraFim": "", "situacao": "Convocada", "descricaoTipo": "Sessão Deliberativa", "localCamara": {"nome": "Plenário da Câmara dos Deputados"}},
+   {"id": 83012, "dataHoraInicio": "2026-11-25T16:24:00", "dataHoraFim": "", "situacao": "Encerrada", "descricaoTipo": "Audiência Pública", "localCamara": {"nome": "Anexo II, Plenário 09"}}
+ ],
+ "eventosOrgaos": [
+   {"idEvento": 85534, "idOrgao": 180, "siglaOrgao": "PLEN"},
+   {"idEvento": 85535, "idOrgao": 180, "siglaOrgao": "PLEN"},
+   {"idEvento": 85540, "idOrgao": 180, "siglaOrgao": "PLEN"},
+   {"idEvento": 85600, "idOrgao": 180, "siglaOrgao": "PLEN"},
+   {"idEvento": 83012, "idOrgao": 2003, "siglaOrgao": "CAPADR"}
+ ],
+ "eventosPresencaDeputados": [
+   {"idEvento": 85534, "idDeputado": 74371, "dataHoraInicio": "2026-11-26T11:08:00"},
+   {"idEvento": 85535, "idDeputado": 74371, "dataHoraInicio": "2026-11-26T15:00:00"},
+   {"idEvento": 85540, "idDeputado": 204379, "dataHoraInicio": "2026-11-25T14:00:00"},
+   {"idEvento": 85540, "idDeputado": 74371, "dataHoraInicio": "2026-11-25T14:00:00"},
+   {"idEvento": 85540, "idDeputado": 74371, "dataHoraInicio": "2026-11-25T14:00:00"},
+   {"idEvento": 83012, "idDeputado": 204379, "dataHoraInicio": "2026-11-25T16:24:00"}
+ ],
+ "proposicoes": [
+   {"id": "281460", "siglaTipo": "PL", "descricaoTipo": "Projeto de Lei", "numero": "1051", "ano": "2026", "ementa": "Altera o Decreto-Lei nº 667", "dataApresentacao": "2026-04-12T19:37:00", "urlInteiroTeor": "https://www.camara.leg.br/x", "ultimoStatus": {"data": "2026-11-03T00:00:00", "descricaoSituacao": "Transformado em Norma Jurídica", "idSituacao": "1140"}},
+   {"id": "281461", "siglaTipo": "PL", "descricaoTipo": "Projeto de Lei", "numero": "1052", "ano": "2026", "ementa": "Outro", "dataApresentacao": "2026-04-13T10:00:00", "urlInteiroTeor": "", "ultimoStatus": {"data": "2026-05-01T00:00:00", "descricaoSituacao": "Aguardando Parecer", "idSituacao": "1"}},
+   {"id": "281462", "siglaTipo": "REQ", "descricaoTipo": "Requerimento", "numero": "10", "ano": "2026", "ementa": "Requer", "dataApresentacao": "2026-04-14T10:00:00", "urlInteiroTeor": "", "ultimoStatus": {}}
+ ],
+ "proposicoesAutores": [
+   {"idProposicao": 281460, "idDeputadoAutor": 74371, "nomeAutor": "Rubens Otoni", "tipoAutor": "Deputado(a)", "ordemAssinatura": "1", "proponente": "1"},
+   {"idProposicao": 281460, "idDeputadoAutor": 204379, "nomeAutor": "Acácio Favacho", "tipoAutor": "Deputado(a)", "ordemAssinatura": "2", "proponente": "1"},
+   {"idProposicao": 281461, "idDeputadoAutor": 74371, "nomeAutor": "Rubens Otoni", "tipoAutor": "Deputado(a)", "ordemAssinatura": "1", "proponente": "1"},
+   {"idProposicao": 281462, "idDeputadoAutor": 74371, "nomeAutor": "Rubens Otoni", "tipoAutor": "Deputado(a)", "ordemAssinatura": "1", "proponente": "1"},
+   {"idProposicao": 281461, "uriAutor": "https://dadosabertos.camara.leg.br/api/v2/orgaos/2003", "nomeAutor": "Comissão de Agricultura", "tipoAutor": "Órgão", "ordemAssinatura": "3", "proponente": "1"}
+ ]
+}
