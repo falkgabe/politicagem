@@ -1,0 +1,68 @@
+// Formatos dos dados que o site lê do banco.
+
+export type Deputado = {
+  id: number;
+  nome: string;
+  nome_civil: string | null;
+  sexo: string | null;
+  data_nascimento: string | null;
+  uf_nascimento: string | null;
+  municipio_nascimento: string | null;
+  url_foto: string | null;
+  sigla_partido: string | null;
+  sigla_uf: string | null;
+  email: string | null;
+  situacao: string | null;
+  condicao_eleitoral: string | null;
+  escolaridade: string | null;
+  telefone_gabinete: string | null;
+  sala_gabinete: string | null;
+  predio_gabinete: string | null;
+  url_website: string | null;
+  redes_sociais: string[];
+  data_referencia: string;
+};
+
+/** Números de um deputado em exercício, usados nas comparações com a média. */
+export type Indicadores = {
+  id: number;
+  sigla_uf: string | null;
+  sigla_partido: string | null;
+  dias_presente: number | null;
+  dias_sessao: number | null;
+  projetos: number;
+  viraram_lei: number;
+  em_tramitacao: number;
+  arquivadas: number;
+  gastos_ano: number;
+};
+
+export type GastoMensal = { ano: number; mes: number; total: number };
+export type GastoCategoria = { tipo_despesa: string; total: number };
+
+export type EventoTrajetoria = {
+  data_hora: string;
+  id_legislatura: number | null;
+  sigla_partido: string | null;
+  sigla_uf: string | null;
+  situacao: string | null;
+  condicao_eleitoral: string | null;
+  descricao: string | null;
+};
+
+export type MandatoExterno = {
+  cargo: string;
+  sigla_uf: string | null;
+  municipio: string | null;
+  ano_inicio: number | null;
+  ano_fim: number | null;
+  sigla_partido: string | null;
+};
+
+export type DetalheDeputado = {
+  deputado: Deputado;
+  gastosMensais: GastoMensal[];
+  historico: EventoTrajetoria[];
+  mandatosExternos: MandatoExterno[];
+  profissoes: string[];
+};

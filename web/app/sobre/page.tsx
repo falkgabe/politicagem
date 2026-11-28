@@ -1,0 +1,57 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Como ler os dados" };
+
+export default function Sobre() {
+  return (
+    <article className="texto-longo">
+      <h1>Como ler os dados</h1>
+      <p>
+        O Politicagem junta dados públicos da Câmara dos Deputados e mostra cada número ao lado da média, para você
+        saber se ele é alto, baixo ou normal. Não damos notas nem rankings: um número sozinho raramente conta a história
+        toda.
+      </p>
+
+      <h2>Presença no plenário</h2>
+      <p>
+        Contamos os dias com sessão deliberativa do Plenário (aquelas em que há votação) já encerrada, e em quantos
+        deles o deputado registrou presença. Reuniões de comissões não entram. Licenças, missões oficiais e faltas
+        justificadas ainda não aparecem separadas: um deputado de licença médica aparece com menos dias.
+      </p>
+
+      <h2>Projetos de lei</h2>
+      <p>
+        Somamos os projetos de lei (PL), projetos de lei complementar (PLP), propostas de emenda à Constituição (PEC) e
+        projetos de decreto legislativo (PDL) de que o deputado é autor ou coautor, desde 2003. &quot;Virou lei&quot;
+        quer dizer que a Câmara registra o projeto como transformado em norma jurídica. Requerimentos, emendas e
+        pareceres não entram na conta.
+      </p>
+
+      <h2>Gastos da cota parlamentar</h2>
+      <p>
+        A cota parlamentar (CEAP) paga despesas do mandato, como passagens, aluguel de escritório e divulgação. O valor
+        máximo muda de estado para estado, por isso comparamos cada deputado com a média dos deputados do mesmo
+        estado. A Câmara publica os recibos com atraso, então os últimos meses costumam aparecer incompletos.
+      </p>
+
+      <h2>A média</h2>
+      <p>
+        A média é calculada entre os deputados em exercício hoje. Quem assumiu no meio do ano, como suplentes, tem
+        menos dias e menos gastos, o que puxa a média um pouco para baixo.
+      </p>
+
+      <h2>As cores das fichas</h2>
+      <p>
+        A faixa colorida de cada ficha indica a região do estado do deputado (Norte, Nordeste, Centro-Oeste, Sudeste
+        ou Sul). As cores nunca representam partidos.
+      </p>
+
+      <h2>De onde vêm os dados</h2>
+      <p>
+        Tudo vem do portal <a href="https://dadosabertos.camara.leg.br">Dados Abertos da Câmara dos Deputados</a> e é
+        atualizado automaticamente toda madrugada. Achou um erro? Conte para a gente em{" "}
+        <a href="https://github.com/falkgabe/politicagem/issues">github.com/falkgabe/politicagem</a>.
+      </p>
+    </article>
+  );
+}

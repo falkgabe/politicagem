@@ -30,6 +30,30 @@ Consultas prontas para o site:
 
 Não guardamos CPF de parlamentares nem nomes de passageiros.
 
+## O site
+
+Fica na pasta `web/` (Next.js), publicado na Vercel. Lê o banco pela API do Supabase só com a chave pública,
+que permite apenas leitura. Páginas:
+
+- **Início**: busca por nome, partido e estado, com a ficha de cada deputado em exercício.
+- **Deputado**: presença, projetos e gastos, sempre comparados com a média; gastos por mês e por tipo; trajetória;
+  dados pessoais e contato.
+- **Como ler**: explica cada número.
+
+Para rodar no seu computador:
+
+```bash
+cd web
+npm install
+npm run dev   # sem .env.local, usa dados de exemplo inventados
+```
+
+Para ver dados reais, copie `web/.env.example` para `web/.env.local` e preencha a URL do projeto e a chave
+pública (publishable) do Supabase.
+
+O site lê tabelas de resumo (`resumo_*`) e a view `deputados_atuais`, recalculadas pelo comando `resumos` ao fim
+da carga diária.
+
 ## Para quem vai mexer no código
 
 ```bash

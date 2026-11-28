@@ -9,7 +9,7 @@ on:
       comando:
         description: "O que rodar"
         type: choice
-        options: [diario, deputados, despesas, presencas, proposicoes, perfis, migrar]
+        options: [diario, deputados, despesas, presencas, proposicoes, perfis, resumos, migrar]
         default: diario
       anos:
         description: "Para despesas, presencas e proposicoes: anos, ex. 2008-2026 (vazio = ano passado e atual)"

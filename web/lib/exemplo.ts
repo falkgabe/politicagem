@@ -1,0 +1,109 @@
+// Dados de exemplo, inventados, para ver o site sem o banco (por exemplo, nos testes).
+// O site avisa no topo de cada página quando está usando estes dados.
+
+import type { DetalheDeputado, Deputado, GastoCategoria, Indicadores } from "./tipos";
+
+const NOMES = [
+  "Ana Exemplo", "Bruno Exemplo", "Carla Exemplo", "Davi Exemplo", "Elisa Exemplo", "Fábio Exemplo",
+  "Gabriela Exemplo", "Hugo Exemplo", "Íris Exemplo", "João Exemplo", "Kátia Exemplo", "Lia Exemplo",
+  "Marcos Exemplo", "Nina Exemplo", "Otávio Exemplo", "Paula Exemplo", "Rafael Exemplo", "Sara Exemplo",
+  "Tiago Exemplo", "Vera Exemplo", "Wagner Exemplo", "Yara Exemplo",
+];
+const UFS = ["SP", "BA", "AM", "RS", "GO", "PE", "MG", "PA", "SP", "RJ", "CE", "PR"];
+const PARTIDOS = ["PARTIDO A", "PARTIDO B", "PARTIDO C", "PARTIDO D"];
+const CATEGORIAS = [
+  "DIVULGAÇÃO DA ATIVIDADE PARLAMENTAR.",
+  "PASSAGEM AÉREA - SIGEPA",
+  "MANUTENÇÃO DE ESCRITÓRIO DE APOIO À ATIVIDADE PARLAMENTAR",
+  "COMBUSTÍVEIS E LUBRIFICANTES.",
+  "LOCAÇÃO OU FRETAMENTO DE VEÍCULOS AUTOMOTORES",
+  "TELEFONIA",
+];
+
+/** Número pseudoaleatório estável a partir de uma semente. */
+function sorteio(semente: number): number {
+  const x = Math.sin(semente * 9301 + 49297) * 233280;
+  return x - Math.floor(x);
+}
+
+export const deputadosExemplo: Deputado[] = NOMES.map((nome, i) => ({
+  id: 1000 + i,
+  nome,
+  nome_civil: `${nome.split(" ")[0]} Maria da Silva`,
+  sexo: i % 2 === 0 ? "F" : "M",
+  data_nascimento: `19${60 + (i % 30)}-0${1 + (i % 9)}-1${i % 9}`,
+  uf_nascimento: UFS[i % UFS.length],
+  municipio_nascimento: "Cidade Exemplo",
+  url_foto: null,
+  sigla_partido: PARTIDOS[i % PARTIDOS.length],
+  sigla_uf: UFS[i % UFS.length],
+  email: `dep.exemplo${i}@camara.leg.br`,
+  situacao: "Exercício",
+  condicao_eleitoral: "Titular",
+  escolaridade: "Superior",
+  telefone_gabinete: "3215-5000",
+  sala_gabinete: String(200 + i),
+  predio_gabinete: "4",
+  url_website: null,
+  redes_sociais: ["https://www.instagram.com/exemplo", "https://www.facebook.com/exemplo"],
+  data_referencia: "2026-11-28",
+}));
+
+export function indicadoresExemplo(ano: number): Indicadores[] {
+  return deputadosExemplo.map((d, i) => {
+    const projetos = Math.round(sorteio(i + 1) * 50);
+    const leis = Math.round(sorteio(i + 2) * 4);
+    return {
+      id: d.id,
+      sigla_uf: d.sigla_uf,
+      sigla_partido: d.sigla_partido,
+      dias_presente: 20 + Math.round(sorteio(i + 3) * 40),
+      dias_sessao: 60,
+      projetos,
+      viraram_lei: leis,
+      arquivadas: Math.round(projetos * 0.3),
+      em_tramitacao: Math.max(0, projetos - leis - Math.round(projetos * 0.3)),
+      gastos_ano: Math.round(150000 + sorteio(i + ano) * 400000),
+    };
+  });
+}
+
+export function categoriasExemplo(ids: number[], ano: number) {
+  const linhas: { id_deputado: number; tipo_despesa: string; total: number }[] = [];
+  for (const id of ids) {
+    CATEGORIAS.forEach((tipo, j) => {
+      linhas.push({ id_deputado: id, tipo_despesa: tipo, total: Math.round(sorteio(id + j + ano) * 120000) });
+    });
+  }
+  return linhas;
+}
+
+export function categoriasDeputadoExemplo(id: number, ano: number): GastoCategoria[] {
+  return categoriasExemplo([id], ano).map(({ tipo_despesa, total }) => ({ tipo_despesa, total }));
+}
+
+export function detalheExemplo(id: number): DetalheDeputado | null {
+  const deputado = deputadosExemplo.find((d) => d.id === id);
+  if (!deputado) return null;
+  const gastosMensais = [];
+  for (const ano of [2023, 2024, 2025, 2026]) {
+    for (let mes = 1; mes <= (ano === 2026 ? 11 : 12); mes++) {
+      gastosMensais.push({ ano, mes, total: Math.round(15000 + sorteio(id + ano * 13 + mes) * 30000) });
+    }
+  }
+  return {
+    deputado,
+    gastosMensais,
+    historico: [
+      { data_hora: "2019-02-01T10:00:00", id_legislatura: 56, sigla_partido: "PARTIDO C", sigla_uf: deputado.sigla_uf, situacao: "Exercício", condicao_eleitoral: "Titular", descricao: "" },
+      { data_hora: "2020-03-10T10:00:00", id_legislatura: 56, sigla_partido: "PARTIDO C", sigla_uf: deputado.sigla_uf, situacao: "Licença", condicao_eleitoral: "Titular", descricao: "Licença para tratamento de saúde" },
+      { data_hora: "2020-07-10T10:00:00", id_legislatura: 56, sigla_partido: "PARTIDO C", sigla_uf: deputado.sigla_uf, situacao: "Exercício", condicao_eleitoral: "Titular", descricao: "Reassunção" },
+      { data_hora: "2022-04-01T10:00:00", id_legislatura: 56, sigla_partido: deputado.sigla_partido, sigla_uf: deputado.sigla_uf, situacao: "Exercício", condicao_eleitoral: "Titular", descricao: "Alteração de partido" },
+      { data_hora: "2023-02-01T10:00:00", id_legislatura: 57, sigla_partido: deputado.sigla_partido, sigla_uf: deputado.sigla_uf, situacao: "Exercício", condicao_eleitoral: "Titular", descricao: "" },
+    ],
+    mandatosExternos: [
+      { cargo: "Vereador(a)", sigla_uf: deputado.sigla_uf, municipio: "Cidade Exemplo", ano_inicio: 2013, ano_fim: 2016, sigla_partido: "PARTIDO C" },
+    ],
+    profissoes: ["Advogado(a)", "Professor(a)"],
+  };
+}
