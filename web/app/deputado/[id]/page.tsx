@@ -139,6 +139,13 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
 
   const trajetoria = montarTrajetoria(dados.historico, dados.mandatosExternos, d.sigla_uf);
   const desde = dados.historico[0]?.data_hora.slice(0, 4);
+  // Os projetos da Câmara só estão nos dados a partir de 2003: quem chegou antes é contado desde 2003.
+  const INICIO_PROJETOS = 2003;
+  const desdeProjetos = desde ? Math.max(Number(desde), INICIO_PROJETOS) : INICIO_PROJETOS;
+  const notaProjetos =
+    desde && Number(desde) < INICIO_PROJETOS
+      ? `Os dados de projetos da Câmara começam em ${INICIO_PROJETOS}, então contamos a partir daí.`
+      : `${d.nome} está na Câmara desde ${desdeProjetos}. A média inclui deputados com mais tempo de Câmara (os dados de projetos começam em ${INICIO_PROJETOS}).`;
   const doPartido = lista.filter((o) => o.sigla_partido === d.sigla_partido && o.id !== d.id);
   const porId = new Map(todos.map((n) => [n.id, n]));
 
@@ -216,7 +223,7 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
             <LinhaComparacao
               rotulo="Projetos de lei apresentados"
               valor={formatarNumero(meu.projetos)}
-              complemento="desde 2003"
+              complemento={`desde ${desdeProjetos}`}
               c={cProjetos}
               sentido="mais-e-melhor"
               media={`média ${formatarNumero(cProjetos.media)}`}
@@ -224,18 +231,19 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
               maximo={ponta("maior", cProjetos, todos, (n) => n.projetos, formatarNumero)}
               leitura={
                 <>
-                  Conta os projetos em que é autor ou coautor. A média é de {formatarNumero(cProjetos.media)} por
+                  Conta os projetos em que é {ela ? "autora ou coautora" : "autor ou coautor"}. A média é de {formatarNumero(cProjetos.media)} por
                   deputado
                   {cProjetos.media > medianaProjetos * 1.2
                     ? `, puxada para cima por quem assina muitos projetos em conjunto: metade dos deputados tem até ${formatarNumero(medianaProjetos)}.`
-                    : "."}
+                    : "."}{" "}
+                  <span className="nota-contexto">{notaProjetos}</span>
                 </>
               }
             />
             <LinhaComparacao
               rotulo="Projetos que viraram lei"
               valor={formatarNumero(meu.viraram_lei)}
-              complemento="desde 2003"
+              complemento={`desde ${desdeProjetos}`}
               c={cLeis}
               sentido="mais-e-melhor"
               media={`média ${formatarNumero(cLeis.media)}`}
@@ -357,7 +365,8 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
         <section className="secao" aria-labelledby="projetos">
           <h2 id="projetos">Projetos de lei</h2>
           <p className="explica">
-            O caminho dos projetos de que {d.nome} é autor ou coautor, desde 2003. Cada projeto está em uma só situação.
+            O caminho dos projetos de que {d.nome} é {ela ? "autora ou coautora" : "autor ou coautor"} desde {desdeProjetos}. Cada
+            projeto está em uma só situação.
           </p>
           <ol className="funil">
             {[

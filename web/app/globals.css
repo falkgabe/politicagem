@@ -204,15 +204,17 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
 .categoria.tom-ruim .nota { color: var(--ruim); font-weight: 600; }
 
 /* Funil dos projetos de lei */
-.funil { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.funil li { display: flex; flex-direction: column; gap: 4px; }
-.funil .etapa-texto { display: flex; align-items: baseline; gap: 8px; font-size: 15px; }
-.funil .etapa-texto strong { font-family: var(--fonte-titulo), Georgia, serif; font-size: 22px; }
+.funil { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-width: 560px; }
+.funil li { display: flex; flex-direction: column; gap: 3px; }
+.funil .etapa-texto { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
+.funil .etapa-texto strong { font-family: var(--fonte-titulo), Georgia, serif; font-size: 19px; }
 .funil .porcento { font-size: 13px; color: var(--tinta-3); }
-.funil .etapa-barra { display: flex; justify-content: center; height: 26px; background: var(--linha-2); border-radius: 3px; }
-.funil .etapa-barra span { display: block; height: 100%; background: #8e96c9; border-radius: 3px; }
+/* Barras alinhadas à esquerda: a borda esquerda fica reta e o funil "afina" para a direita. */
+.funil .etapa-barra { display: flex; justify-content: flex-start; height: 12px; }
+.funil .etapa-barra span { display: block; height: 100%; background: #8e96c9; border-radius: 2px; }
 .funil li:first-child .etapa-barra span { background: var(--destaque); }
 .funil li.destaque .etapa-barra span { background: var(--bom); }
+.nota-contexto { color: var(--tinta-3); font-size: 13px; }
 
 .linha-do-tempo { list-style: none; margin: 0; padding: 0; }
 .linha-do-tempo li { display: grid; grid-template-columns: 52px 16px 1fr; gap: 10px; }
