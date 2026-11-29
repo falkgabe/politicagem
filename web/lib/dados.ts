@@ -4,7 +4,7 @@ import { cache } from "react";
 
 import * as exemplo from "./exemplo";
 import { buscar, temBanco } from "./supabase";
-import type { DetalheDeputado, Deputado, GastoCategoria, Indicadores, PresencaMes } from "./tipos";
+import type { BemPorTipo, DeclaracaoBens, DetalheDeputado, Deputado, GastoCategoria, Indicadores, PresencaMes } from "./tipos";
 
 export const usandoExemplo = !temBanco;
 
@@ -152,6 +152,48 @@ export async function gastosMensaisDoGrupo(
     "resumo_gastos_mensal", "id_deputado,mes,total", { ano: `eq.${ano}`, id_deputado: `in.(${ids.join(",")})` },
   );
   return linhas.map((l) => ({ ...l, total: Number(l.total) }));
+}
+
+const COLUNAS_DECLARACAO = "id_deputado,ano_eleicao,cargo,sigla_uf,sigla_partido,total_bens,quantidade_bens";
+
+/** As declarações de bens ao TSE de um deputado, da mais antiga à mais recente. Null se a tabela ainda não existe. */
+export async function declaracoesDeBens(id: number): Promise<DeclaracaoBens[] | null> {
+  if (!temBanco) return exemplo.declaracoesExemplo(id);
+  try {
+    const linhas = await buscar<DeclaracaoBens>(
+      "patrimonio_candidaturas", COLUNAS_DECLARACAO, { id_deputado: `eq.${id}` }, "ano_eleicao.asc",
+    );
+    return linhas.map((l) => ({ ...l, total_bens: Number(l.total_bens) }));
+  } catch {
+    return null;
+  }
+}
+
+/** Total declarado por todos os deputados em exercício numa eleição (para a comparação). */
+export const declaracoesDoAno = cache(async (ano: number): Promise<DeclaracaoBens[]> => {
+  if (!temBanco) return exemplo.deputadosExemplo.flatMap((d) => exemplo.declaracoesExemplo(d.id).filter((x) => x.ano_eleicao === ano));
+  const linhas = await buscar<DeclaracaoBens>("patrimonio_candidaturas", COLUNAS_DECLARACAO, { ano_eleicao: `eq.${ano}` })
+    .catch(() => []);
+  const atuais = new Set((await listarDeputados()).map((d) => d.id));
+  return linhas.filter((l) => atuais.has(l.id_deputado)).map((l) => ({ ...l, total_bens: Number(l.total_bens) }));
+});
+
+/** Bens de uma declaração somados por tipo (imóvel, veículo, aplicação...). */
+export async function bensPorTipo(id: number, ano: number): Promise<BemPorTipo[]> {
+  const linhas = temBanco
+    ? await buscar<{ tipo_bem: string | null; valor: number }>(
+        "patrimonio_bens", "tipo_bem,valor", { id_deputado: `eq.${id}`, ano_eleicao: `eq.${ano}` },
+      ).catch(() => [])
+    : exemplo.bensExemplo(id, ano);
+  const porTipo = new Map<string, BemPorTipo>();
+  for (const l of linhas) {
+    const tipo = l.tipo_bem ?? "Não informado";
+    const atual = porTipo.get(tipo) ?? { tipo_bem: tipo, total: 0, quantidade: 0 };
+    atual.total += Number(l.valor);
+    atual.quantidade += 1;
+    porTipo.set(tipo, atual);
+  }
+  return [...porTipo.values()].sort((a, b) => b.total - a.total);
 }
 
 /** Quando a última carga terminou sem erro. */

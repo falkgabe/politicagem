@@ -15,6 +15,7 @@ export function LinhaComparacao({
   minimo,
   maximo,
   leitura,
+  centro,
 }: {
   rotulo: string;
   valor: string;
@@ -27,8 +28,10 @@ export function LinhaComparacao({
   minimo: string;
   maximo: string;
   leitura: React.ReactNode;
+  /** "mediana" quando a comparação usa a mediana. */
+  centro?: string;
 }) {
-  const v = veredito(c, sentido);
+  const v = veredito(c, sentido, centro);
   const de = Math.min(c.posicaoValor, c.posicaoMedia);
   const ate = Math.max(c.posicaoValor, c.posicaoMedia);
   // O rótulo da média não pode sair da linha nas pontas.
@@ -40,7 +43,7 @@ export function LinhaComparacao({
         <span className="valor">{valor}</span>
         {complemento && <span className="complemento">{complemento}</span>}
         <span className="selo">
-          <span aria-hidden="true">{v.tom === "neutro" ? "●" : c.relacao === "acima" ? "▲" : "▼"}</span> {v.texto}
+          <span aria-hidden="true">{c.relacao === "perto" ? "●" : c.relacao === "acima" ? "▲" : "▼"}</span> {v.texto}
         </span>
       </div>
       <div className="trilho" aria-hidden="true">

@@ -206,8 +206,10 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
 /* Funil dos projetos de lei */
 .funil { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-width: 560px; }
 .funil li { display: flex; flex-direction: column; gap: 3px; }
-.funil .etapa-texto { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
-.funil .etapa-texto strong { font-family: var(--fonte-titulo), Georgia, serif; font-size: 19px; }
+.funil .etapa-texto { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; font-size: 14px; }
+.funil .etapa-texto strong { font-family: var(--fonte-titulo), Georgia, serif; font-size: 19px; white-space: nowrap; }
+/* No celular, cargo e partido descem para a linha de baixo em vez de quebrar o valor. */
+@media (max-width: 560px) { .funil.evolucao .porcento { flex-basis: 100%; } }
 .funil .porcento { font-size: 13px; color: var(--tinta-3); }
 /* Barras alinhadas à esquerda: a borda esquerda fica reta e o funil "afina" para a direita. */
 .funil .etapa-barra { display: flex; justify-content: flex-start; height: 12px; }
