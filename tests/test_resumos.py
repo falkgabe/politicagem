@@ -56,6 +56,17 @@ def test_resumos_e_deputados_atuais():
                 "select coalesce(sum(valor_liquido), 0) from despesas where id_deputado is not null"
             )
             assert cur.fetchone()[0] == mensal
+            # A presença mês a mês soma o total do ano.
+            cur.execute(
+                "select r.id_deputado, r.dias_presente, sum(m.dias_presente) from resumo_presenca r "
+                "join resumo_presenca_mensal m using (id_deputado, ano) group by r.id_deputado, r.dias_presente"
+            )
+            linhas = cur.fetchall()
+            assert linhas and all(total == soma for _, total, soma in linhas)
+            cur.execute("select (select sum(dias_sessao) from resumo_sessoes_mensal where ano = 2026), "
+                        "(select max(dias_sessao) from resumo_presenca where ano = 2026)")
+            meses, ano = cur.fetchone()
+            assert meses == ano
             # Só o último dia carregado aparece, sem repetir deputados.
             cur.execute("select count(*), count(distinct id), min(data_referencia) from deputados_atuais")
             total, distintos, dia = cur.fetchone()

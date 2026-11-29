@@ -7,13 +7,25 @@ import { Ficha } from "@/componentes/Ficha";
 import { Foto } from "@/componentes/Foto";
 import { IconeEmail, IconeRede, nomeRede } from "@/componentes/Icones";
 import { LinhaComparacao } from "@/componentes/LinhaComparacao";
-import { comparar, textoRelacao } from "@/lib/comparar";
-import { anoAtual, categoriasDoDeputado, categoriasDoGrupo, detalhe, indicadores, listarDeputados } from "@/lib/dados";
+import { PresencaMeses } from "@/componentes/PresencaMeses";
+import { type Comparacao, comparar } from "@/lib/comparar";
+import {
+  anoAtual,
+  categoriasDoDeputado,
+  categoriasDoGrupo,
+  detalhe,
+  diasDeSessao,
+  gastosMensaisDoGrupo,
+  indicadores,
+  listarDeputados,
+  presencaMensal,
+} from "@/lib/dados";
 import {
   formatarData,
   formatarNumero,
   formatarReaisCurto,
   MESES_CURTOS,
+  MESES_LONGOS,
   nomeCategoria,
   nomeUf,
   tratamento,
@@ -35,6 +47,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+function mediana(valores: number[]): number {
+  const v = [...valores].sort((a, b) => a - b);
+  if (v.length === 0) return 0;
+  const meio = Math.floor(v.length / 2);
+  return v.length % 2 ? v[meio] : (v[meio - 1] + v[meio]) / 2;
+}
+
 export default async function PaginaDeputado({ params, searchParams }: Props) {
   const { id } = await params;
   const dados = await detalhe(Number(id));
@@ -47,16 +66,23 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
   const pedido = Number((await searchParams).ano);
   const anoGastos = anosComGastos.includes(pedido) ? pedido : anosComGastos.includes(ano) ? ano : anosComGastos.at(-1) ?? ano;
 
-  const [todos, todosAnoGastos, lista, categorias] = await Promise.all([
+  const [todos, todosAnoGastos, lista, categorias, meses, diasAnoAnterior] = await Promise.all([
     indicadores(ano),
     indicadores(anoGastos),
     listarDeputados(),
     categoriasDoDeputado(d.id, anoGastos),
+    presencaMensal(d.id, ano),
+    diasDeSessao(ano - 1),
   ]);
   const meu = todos.find((n) => n.id === d.id)!;
   const mesmoEstado = todos.filter((n) => n.sigla_uf === d.sigla_uf);
   const mesmoEstadoAnoGastos = todosAnoGastos.filter((n) => n.sigla_uf === d.sigla_uf);
-  const categoriasEstado = await categoriasDoGrupo(mesmoEstadoAnoGastos.map((n) => n.id), anoGastos);
+  const idsEstado = mesmoEstadoAnoGastos.map((n) => n.id);
+  const [categoriasEstado, mensaisEstado] = await Promise.all([
+    categoriasDoGrupo(idsEstado, anoGastos),
+    gastosMensaisDoGrupo(idsEstado, anoGastos),
+  ]);
+  const nomePorId = new Map(lista.map((o) => [o.id, o.nome]));
 
   const ela = d.sexo === "F";
   const trat = tratamento(d.sexo);
@@ -71,15 +97,35 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
   const cGastos = comparar(meu.gastos_ano, mesmoEstado.map((n) => n.gastos_ano));
   const nuncaAprovaram = todos.filter((n) => n.viraram_lei === 0).length;
 
+  /** "84 dias (12 deputados)" ou "1.315 (Fulano)": quem está em cada ponta da linha. */
+  function ponta(qual: "menor" | "maior", c: Comparacao, grupo: typeof todos, campo: (n: (typeof todos)[number]) => number | null, formato: (v: number) => string) {
+    const v = qual === "menor" ? c.minimo : c.maximo;
+    const quem = grupo.filter((n) => campo(n) === v);
+    const nome = quem.length === 1 ? nomePorId.get(quem[0].id) : `${quem.length} deputados`;
+    return `${qual}: ${formato(v)}${nome ? ` (${nome})` : ""}`;
+  }
+
+  const medianaProjetos = mediana(todos.map((n) => n.projetos));
+  const somaProjetos = todos.reduce((t, n) => t + n.projetos, 0);
+  const taxaLeiCamara = somaProjetos ? Math.round((todos.reduce((t, n) => t + n.viraram_lei, 0) / somaProjetos) * 1000) / 10 : 0;
+
+  // Presença: o ano até o último mês com dados.
+  const ultimoMesPresenca = meses ? meses.reduce((m, x) => (x.dias_sessao > 0 ? x.mes : m), 0) : 0;
+  const anoEleitoral = ano % 4 === 2;
+
   // Gráfico mensal.
   const doAno = dados.gastosMensais.filter((g) => g.ano === anoGastos);
   const porMes = MESES_CURTOS.map((_, i) => doAno.find((g) => g.mes === i + 1)?.total ?? 0);
   const ultimoMes = doAno.reduce((m, g) => Math.max(m, g.mes), 0);
   const mesesNoAno = anoGastos === ano ? Math.max(ultimoMes, 1) : 12;
+  const nGrupo = Math.max(mesmoEstadoAnoGastos.length, 1);
+  const mediaPorMes = MESES_CURTOS.map(
+    (_, i) => mensaisEstado.filter((g) => g.mes === i + 1).reduce((s, g) => s + g.total, 0) / nGrupo,
+  );
   const mediaMensalEstado =
-    mesmoEstadoAnoGastos.reduce((s, n) => s + n.gastos_ano, 0) / Math.max(mesmoEstadoAnoGastos.length, 1) / mesesNoAno;
+    mesmoEstadoAnoGastos.reduce((s, n) => s + n.gastos_ano, 0) / nGrupo / mesesNoAno;
   const totalAno = porMes.reduce((s, v) => s + v, 0);
-  const escala = Math.max(...porMes, mediaMensalEstado, 1);
+  const escala = Math.max(...porMes, ...mediaPorMes, 1);
 
   // Categorias, com a média do estado.
   const somaEstado = new Map<string, number>();
@@ -101,6 +147,7 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
 
   return (
     <div className="pagina-deputado">
+      <div className="corpo-deputado">
       <aside className="coluna-lateral">
         <section className="ficha-grande" aria-label={`Ficha de ${d.nome}`}>
           <div className="faixa" style={{ background: corDaRegiao(d.sigla_uf) }} />
@@ -143,45 +190,88 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
           <p className="explica">
             Cada linha vai do menor ao maior valor entre os deputados em exercício.{" "}
             <span className="chave"><span className="ponto-mini" /> {d.nome}</span> ·{" "}
-            <span className="chave"><span className="media-mini" /> média</span>
+            <span className="chave"><span className="media-mini" /> média</span>. O selo diz se o número está acima,
+            abaixo ou perto da média (até 10% de diferença).
           </p>
           <div>
             {cPresenca && meu.dias_sessao != null && (
               <LinhaComparacao
                 rotulo="Presença no plenário"
-                valor={`${meu.dias_presente} de ${meu.dias_sessao} dias`}
+                valor={String(meu.dias_presente)}
+                complemento={`de ${meu.dias_sessao} dias com votação`}
                 c={cPresenca}
-                minimo={`${cPresenca.minimo} dias`}
-                maximo={`${cPresenca.maximo} dias`}
-                leitura={<><strong>{textoRelacao(cPresenca)}</strong> da Câmara, que é de {formatarNumero(cPresenca.media)} dias com sessão de votação em {ano}.</>}
+                sentido="mais-e-melhor"
+                media={`média ${formatarNumero(cPresenca.media)}`}
+                minimo={ponta("menor", cPresenca, comPresenca, (n) => n.dias_presente, (v) => `${v} dias`)}
+                maximo={ponta("maior", cPresenca, comPresenca, (n) => n.dias_presente, (v) => `${v} dias`)}
+                leitura={
+                  <>
+                    Em {ano}, até {ultimoMesPresenca ? MESES_LONGOS[ultimoMesPresenca - 1] : "agora"}, o plenário teve{" "}
+                    {meu.dias_sessao} dias com sessão de votação, e {d.nome} esteve em {meu.dias_presente}. A média da
+                    Câmara é de {formatarNumero(cPresenca.media)} dias. Veja mês a mês abaixo.
+                  </>
+                }
               />
             )}
             <LinhaComparacao
               rotulo="Projetos de lei apresentados"
-              valor={String(meu.projetos)}
+              valor={formatarNumero(meu.projetos)}
+              complemento="desde 2003"
               c={cProjetos}
-              minimo={String(cProjetos.minimo)}
-              maximo={String(cProjetos.maximo)}
-              leitura={<><strong>{textoRelacao(cProjetos)}</strong>, que é de {formatarNumero(cProjetos.media)} projetos por deputado (como autor ou coautor, desde 2003).</>}
+              sentido="mais-e-melhor"
+              media={`média ${formatarNumero(cProjetos.media)}`}
+              minimo={ponta("menor", cProjetos, todos, (n) => n.projetos, formatarNumero)}
+              maximo={ponta("maior", cProjetos, todos, (n) => n.projetos, formatarNumero)}
+              leitura={
+                <>
+                  Conta os projetos em que é autor ou coautor. A média é de {formatarNumero(cProjetos.media)} por
+                  deputado
+                  {cProjetos.media > medianaProjetos * 1.2
+                    ? `, puxada para cima por quem assina muitos projetos em conjunto: metade dos deputados tem até ${formatarNumero(medianaProjetos)}.`
+                    : "."}
+                </>
+              }
             />
             <LinhaComparacao
               rotulo="Projetos que viraram lei"
-              valor={String(meu.viraram_lei)}
+              valor={formatarNumero(meu.viraram_lei)}
+              complemento="desde 2003"
               c={cLeis}
-              minimo={String(cLeis.minimo)}
-              maximo={String(cLeis.maximo)}
+              sentido="mais-e-melhor"
+              media={`média ${formatarNumero(cLeis.media)}`}
+              minimo={ponta("menor", cLeis, todos, (n) => n.viraram_lei, formatarNumero)}
+              maximo={ponta("maior", cLeis, todos, (n) => n.viraram_lei, formatarNumero)}
               leitura={<>{nuncaAprovaram} dos {todos.length} deputados em exercício não tiveram nenhum projeto transformado em lei. A média é {formatarNumero(cLeis.media)}.</>}
             />
             <LinhaComparacao
               rotulo={`Gastos com a cota em ${ano}`}
               valor={formatarReaisCurto(meu.gastos_ano)}
               c={cGastos}
-              minimo={formatarReaisCurto(cGastos.minimo)}
-              maximo={formatarReaisCurto(cGastos.maximo)}
-              leitura={<><strong>{textoRelacao(cGastos)}</strong> dos {mesmoEstado.length} deputados de {nomeUfDep} ({formatarReaisCurto(cGastos.media)}). Comparamos com o mesmo estado porque o limite da cota muda de estado para estado.</>}
+              sentido="mais-e-pior"
+              media={`média ${d.sigla_uf} ${formatarReaisCurto(cGastos.media)}`}
+              minimo={ponta("menor", cGastos, mesmoEstado, (n) => n.gastos_ano, formatarReaisCurto)}
+              maximo={ponta("maior", cGastos, mesmoEstado, (n) => n.gastos_ano, formatarReaisCurto)}
+              leitura={<>Comparado com os {mesmoEstado.length} deputados de {nomeUfDep}, que gastaram em média {formatarReaisCurto(cGastos.media)}. Usamos o mesmo estado porque o limite da cota muda de estado para estado.</>}
             />
           </div>
         </section>
+
+        {meses && ultimoMesPresenca > 0 && meu.dias_sessao != null && (
+          <section className="secao" aria-labelledby="presenca">
+            <h2 id="presenca">Presença no plenário em {ano}</h2>
+            <p className="explica">
+              Um quadrado por dia com sessão de votação.{" "}
+              <span className="chave"><span className="dia-mini presente" /> esteve</span> ·{" "}
+              <span className="chave"><span className="dia-mini falta" /> não registrou presença</span>
+            </p>
+            <PresencaMeses meses={meses} ateMes={ultimoMesPresenca} />
+            <p className="explica">
+              Só contam os dias com sessão de votação no plenário; reuniões de comissão ficam de fora.
+              {anoEleitoral && " Em ano de eleição, a Câmara quase não vota entre agosto e outubro, durante a campanha."}
+              {diasAnoAnterior != null && ` Em ${ano - 1}, foram ${diasAnoAnterior} dias com votação no ano todo.`}
+            </p>
+          </section>
+        )}
 
         <section className="secao" aria-labelledby="gastos">
           <h2 id="gastos">Gastos com a cota parlamentar</h2>
@@ -194,18 +284,29 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
           </nav>
           <p className="explica" style={{ color: "var(--tinta-2)", fontSize: 15 }}>
             Total em {anoGastos}: <strong style={{ color: "var(--tinta)" }}>{formatarReaisCurto(totalAno)}</strong>.
+            Média dos deputados de {nomeUfDep}: <strong style={{ color: "var(--media-texto)" }}>{formatarReaisCurto(mediaMensalEstado)} por mês</strong>.
             {anoGastos === ano && " O ano ainda não acabou, e os últimos meses costumam estar incompletos."}
           </p>
-          <div className="grafico" role="img" aria-label={`Gastos por mês em ${anoGastos}. ${porMes.map((v, i) => `${MESES_CURTOS[i]}: ${formatarReaisCurto(v)}`).join(", ")}.`}>
-            <span className="linha-media" style={{ bottom: `${(mediaMensalEstado / escala) * 100}%` }}>
-              <span className="rotulo-media">média {d.sigla_uf}</span>
-            </span>
+          <div className="legenda">
+            <span className="chave"><span className="barra-mini" /> {d.nome}</span>
+            <span className="chave"><span className="barra-mini acima" /> mês acima da média</span>
+            <span className="chave"><span className="media-mini deitada" /> média de {d.sigla_uf} no mês</span>
+          </div>
+          <p className="explica">Toque ou passe o mouse num mês para ver os valores.</p>
+          <div className="grafico" role="img" aria-label={`Gastos por mês em ${anoGastos}. ${porMes.map((v, i) => `${MESES_CURTOS[i]}: ${formatarReaisCurto(v)}, média ${d.sigla_uf} ${formatarReaisCurto(mediaPorMes[i])}`).join("; ")}.`}>
             {porMes.map((v, i) => (
-              <span
-                key={i}
-                className={`barra${anoGastos === ano && i + 1 >= ultimoMes - 1 ? " incompleta" : ""}`}
-                style={{ height: `${(Math.max(v, 0) / escala) * 100}%` }}
-              />
+              <span key={i} className="coluna" tabIndex={0}>
+                <span
+                  className={`barra${anoGastos === ano && i + 1 >= ultimoMes - 1 ? " incompleta" : ""}${mediaPorMes[i] > 0 && v > mediaPorMes[i] * 1.1 ? " acima" : ""}`}
+                  style={{ height: `${(Math.max(v, 0) / escala) * 100}%` }}
+                />
+                {mediaPorMes[i] > 0 && <span className="marca-mes" style={{ bottom: `${(mediaPorMes[i] / escala) * 100}%` }} />}
+                <span className={`dica${i >= 8 ? " dica-esquerda" : ""}`} aria-hidden="true">
+                  <strong>{MESES_LONGOS[i]}</strong>
+                  <span>{d.nome}: {formatarReaisCurto(v)}</span>
+                  <span className="dica-media">Média {d.sigla_uf}: {formatarReaisCurto(mediaPorMes[i])}</span>
+                </span>
+              </span>
             ))}
           </div>
           <div className="meses" aria-hidden="true">
@@ -213,18 +314,38 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
           </div>
           {principais.length > 0 && (
             <>
-              <h3 style={{ fontSize: 17, marginTop: 12 }}>Onde mais gastou em {anoGastos}</h3>
+              <h3 style={{ fontSize: 19, marginTop: 16 }}>Onde mais gastou em {anoGastos}</h3>
+              <p className="explica">Cada tipo de despesa comparado com a média dos deputados de {nomeUfDep}.</p>
               <div>
                 {principais.map((c) => {
                   const media = (somaEstado.get(c.tipo_despesa) ?? 0) / nEstado;
+                  const vezes = media > 0 ? c.total / media : null;
+                  // Mesma regra do resumo: até 10% de diferença é "perto da média".
+                  const tom = vezes == null ? "neutro" : vezes > 1.1 ? "ruim" : vezes < 0.9 ? "bom" : "neutro";
+                  const selo =
+                    vezes == null ? "sem média para comparar"
+                      : vezes >= 1.5 ? `▲ ${formatarNumero(Math.round(vezes * 10) / 10)}× a média`
+                      : vezes > 1.1 ? "▲ acima da média"
+                      : vezes < 0.9 ? "▼ abaixo da média"
+                      : "● perto da média";
                   return (
-                    <div key={c.tipo_despesa} className="categoria">
-                      <div className="topo-cat"><span>{nomeCategoria(c.tipo_despesa)}</span><strong>{formatarReaisCurto(c.total)}</strong></div>
+                    <div key={c.tipo_despesa} className={`categoria tom-${tom}`}>
+                      <div className="topo-cat">
+                        <span className="nome-cat">{nomeCategoria(c.tipo_despesa)}</span>
+                        <span className="valor-cat">{formatarReaisCurto(c.total)}</span>
+                        <span className="selo">{selo}</span>
+                      </div>
                       <div className="barra-cat" aria-hidden="true">
-                        <div className="preenchido" style={{ width: `${(Math.max(c.total, 0) / escalaCat) * 100}%` }} />
+                        <div className="preenchido" style={{ width: `${(Math.max(tom === "ruim" ? media : c.total, 0) / escalaCat) * 100}%` }} />
+                        {tom === "ruim" && (
+                          <div className="excesso" style={{ left: `${(media / escalaCat) * 100}%`, width: `${((c.total - media) / escalaCat) * 100}%` }} />
+                        )}
                         <span className="marca-media" style={{ left: `${(media / escalaCat) * 100}%` }} />
                       </div>
-                      <span className="nota">Média dos deputados de {nomeUfDep}: {formatarReaisCurto(media)}</span>
+                      <span className="nota">
+                        Média de {nomeUfDep}: {formatarReaisCurto(media)}
+                        {tom === "ruim" && ` · gastou ${formatarReaisCurto(c.total - media)} a mais`}
+                      </span>
                     </div>
                   );
                 })}
@@ -235,12 +356,35 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
 
         <section className="secao" aria-labelledby="projetos">
           <h2 id="projetos">Projetos de lei</h2>
-          <dl className="dados-pessoais">
-            <div><dt>Apresentados (autor ou coautor)</dt><dd>{meu.projetos}</dd></div>
-            <div><dt>Viraram lei</dt><dd>{meu.viraram_lei}</dd></div>
-            <div><dt>Em tramitação</dt><dd>{meu.em_tramitacao}</dd></div>
-            <div><dt>Arquivados ou retirados</dt><dd>{meu.arquivadas}</dd></div>
-          </dl>
+          <p className="explica">
+            O caminho dos projetos de que {d.nome} é autor ou coautor, desde 2003. Cada projeto está em uma só situação.
+          </p>
+          <ol className="funil">
+            {[
+              { rotulo: "Apresentados", valor: meu.projetos },
+              { rotulo: "Ainda em tramitação", valor: meu.em_tramitacao },
+              { rotulo: "Arquivados ou retirados", valor: meu.arquivadas },
+              { rotulo: "Viraram lei", valor: meu.viraram_lei, destaque: true },
+            ].map((etapa) => (
+              <li key={etapa.rotulo} className={etapa.destaque ? "destaque" : undefined}>
+                <span className="etapa-texto">
+                  <span>{etapa.rotulo}</span>
+                  <strong>{formatarNumero(etapa.valor)}</strong>
+                  {etapa.rotulo !== "Apresentados" && meu.projetos > 0 && (
+                    <span className="porcento">{formatarNumero(Math.round((etapa.valor / meu.projetos) * 1000) / 10)}%</span>
+                  )}
+                </span>
+                <span className="etapa-barra" aria-hidden="true">
+                  <span style={{ width: `${meu.projetos > 0 ? Math.max((etapa.valor / meu.projetos) * 100, etapa.valor > 0 ? 2 : 0) : 0}%` }} />
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="explica">
+            Entre todos os deputados em exercício, {formatarNumero(taxaLeiCamara)}% dos projetos apresentados viraram lei.
+            {meu.projetos > meu.em_tramitacao + meu.arquivadas + meu.viraram_lei &&
+              ` Os outros ${meu.projetos - meu.em_tramitacao - meu.arquivadas - meu.viraram_lei} estão em situações como "aguardando sanção" ou foram anexados a outros projetos.`}
+          </p>
         </section>
 
         {trajetoria.length > 0 && (
@@ -270,6 +414,8 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
             <div><dt>Bens declarados ao TSE</dt><dd>em breve</dd></div>
           </dl>
         </section>
+      </div>
+
       </div>
 
       {doPartido.length > 0 && (

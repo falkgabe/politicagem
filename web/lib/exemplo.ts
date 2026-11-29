@@ -1,7 +1,7 @@
 // Dados de exemplo, inventados, para ver o site sem o banco (por exemplo, nos testes).
 // O site avisa no topo de cada página quando está usando estes dados.
 
-import type { DetalheDeputado, Deputado, GastoCategoria, Indicadores } from "./tipos";
+import type { DetalheDeputado, Deputado, GastoCategoria, Indicadores, PresencaMes } from "./tipos";
 
 const NOMES = [
   "Ana Exemplo", "Bruno Exemplo", "Carla Exemplo", "Davi Exemplo", "Elisa Exemplo", "Fábio Exemplo",
@@ -106,4 +106,23 @@ export function detalheExemplo(id: number): DetalheDeputado | null {
     ],
     profissoes: ["Advogado(a)", "Professor(a)"],
   };
+}
+
+/** Presença mês a mês, inventada: sessões por mês e dias presentes do deputado. */
+export function presencaMensalExemplo(id: number, ano: number): PresencaMes[] {
+  const sessoes = [0, 6, 8, 7, 8, 6, 5, 2, 3, 3, 7, 0];
+  return sessoes.map((dias_sessao, i) => ({
+    mes: i + 1,
+    dias_sessao: ano === 2026 && i === 11 ? 0 : dias_sessao,
+    dias_presente: Math.round(dias_sessao * (0.4 + sorteio(id + i + ano) * 0.6)),
+  }));
+}
+
+export function gastosMensaisExemplo(ids: number[], ano: number): { id_deputado: number; mes: number; total: number }[] {
+  const linhas = [];
+  for (const id of ids) {
+    const d = detalheExemplo(id);
+    for (const g of d?.gastosMensais ?? []) if (g.ano === ano) linhas.push({ id_deputado: id, mes: g.mes, total: g.total });
+  }
+  return linhas;
 }
