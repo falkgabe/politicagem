@@ -66,3 +66,6 @@ export type DetalheDeputado = {
   mandatosExternos: MandatoExterno[];
   profissoes: string[];
 };
+
+/** Presença em plenário num mês: dias com sessão de votação e dias em que o deputado esteve. */
+export type PresencaMes = { mes: number; dias_sessao: number; dias_presente: number };

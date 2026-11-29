@@ -4,7 +4,7 @@ import { cache } from "react";
 
 import * as exemplo from "./exemplo";
 import { buscar, temBanco } from "./supabase";
-import type { DetalheDeputado, Deputado, GastoCategoria, Indicadores } from "./tipos";
+import type { DetalheDeputado, Deputado, GastoCategoria, Indicadores, PresencaMes } from "./tipos";
 
 export const usandoExemplo = !temBanco;
 
@@ -106,6 +106,52 @@ export async function categoriasDoGrupo(
 
 export async function categoriasDoDeputado(id: number, ano: number): Promise<GastoCategoria[]> {
   return (await categoriasDoGrupo([id], ano)).map(({ tipo_despesa, total }) => ({ tipo_despesa, total }));
+}
+
+/**
+ * Presença do deputado mês a mês no ano (12 meses). Volta null enquanto as tabelas mensais
+ * ainda não existirem no banco, e a página simplesmente esconde o gráfico.
+ */
+export async function presencaMensal(id: number, ano: number): Promise<PresencaMes[] | null> {
+  if (!temBanco) return exemplo.presencaMensalExemplo(id, ano);
+  try {
+    const [sessoes, presencas] = await Promise.all([
+      buscar<{ mes: number; dias_sessao: number }>("resumo_sessoes_mensal", "mes,dias_sessao", { ano: `eq.${ano}` }),
+      buscar<{ mes: number; dias_presente: number }>(
+        "resumo_presenca_mensal", "mes,dias_presente", { ano: `eq.${ano}`, id_deputado: `eq.${id}` },
+      ),
+    ]);
+    if (sessoes.length === 0) return null;
+    return Array.from({ length: 12 }, (_, i) => ({
+      mes: i + 1,
+      dias_sessao: sessoes.find((s) => s.mes === i + 1)?.dias_sessao ?? 0,
+      dias_presente: presencas.find((p) => p.mes === i + 1)?.dias_presente ?? 0,
+    }));
+  } catch {
+    return null;
+  }
+}
+
+/** Quantos dias com sessão de votação no plenário houve no ano (para comparar com o ano anterior). */
+export async function diasDeSessao(ano: number): Promise<number | null> {
+  if (!temBanco) return 60;
+  // O número é o mesmo em todas as linhas do ano; usamos a primeira.
+  const linhas = await buscar<{ dias_sessao: number }>("resumo_presenca", "dias_sessao", { ano: `eq.${ano}` }, "dias_presente.desc")
+    .catch(() => []);
+  return linhas[0]?.dias_sessao ?? null;
+}
+
+/** Gastos por mês de um grupo de deputados (para a média mensal do estado). */
+export async function gastosMensaisDoGrupo(
+  ids: number[],
+  ano: number,
+): Promise<{ id_deputado: number; mes: number; total: number }[]> {
+  if (ids.length === 0) return [];
+  if (!temBanco) return exemplo.gastosMensaisExemplo(ids, ano);
+  const linhas = await buscar<{ id_deputado: number; mes: number; total: number }>(
+    "resumo_gastos_mensal", "id_deputado,mes,total", { ano: `eq.${ano}`, id_deputado: `in.(${ids.join(",")})` },
+  );
+  return linhas.map((l) => ({ ...l, total: Number(l.total) }));
 }
 
 /** Quando a última carga terminou sem erro. */

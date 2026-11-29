@@ -18,6 +18,13 @@
   --sudeste: #3f4aa6;
   --sul: #7e3a70;
   --raio: 6px;
+  /* Leitura da comparação: verde = a favor do eleitor (mais presença, menos gasto), vermelho = contra. */
+  --bom: #2c6e49;
+  --bom-fundo: #e3f0e7;
+  --ruim: #b3261e;
+  --ruim-fundo: #f9e3e1;
+  --neutro: #55554f;
+  --neutro-fundo: #ececE6;
 }
 
 * { box-sizing: border-box; }
@@ -86,12 +93,14 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
 .foto svg { position: absolute; inset: auto 0 0 0; margin: 0 auto; width: 80%; height: auto; }
 
 /* Página do deputado */
+/* A ficha fica presa ao rolar só enquanto acompanha o conteúdo principal (.corpo-deputado);
+   os deputados do mesmo partido vêm depois, fora dessa área, e nunca passam por baixo dela. */
 .pagina-deputado { display: flex; flex-direction: column; gap: 40px; padding-top: 20px; }
+.corpo-deputado { display: flex; flex-direction: column; gap: 40px; }
 @media (min-width: 960px) {
-  .pagina-deputado { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 32px 48px; align-items: start; }
-  .pagina-deputado .coluna-lateral { position: sticky; top: 76px; }
-  .pagina-deputado .coluna-principal { display: flex; flex-direction: column; gap: 44px; }
-  .pagina-deputado .largura-total { grid-column: 1 / -1; }
+  .corpo-deputado { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 32px 48px; align-items: start; }
+  .corpo-deputado .coluna-lateral { position: sticky; top: 76px; }
+  .corpo-deputado .coluna-principal { display: flex; flex-direction: column; gap: 44px; }
 }
 .coluna-principal { display: flex; flex-direction: column; gap: 40px; }
 
@@ -119,38 +128,91 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
 .secao > h2 { font-size: 24px; }
 .secao .explica { margin: 0; font-size: 14px; color: var(--tinta-3); max-width: 64ch; }
 
-.comparacao { display: flex; flex-direction: column; gap: 8px; padding: 16px 0; border-top: 1px solid var(--linha); }
-.comparacao .linha-titulo { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.comparacao .rotulo { font-size: 15px; font-weight: 600; }
-.comparacao .valor { font-family: var(--fonte-titulo), Georgia, serif; font-size: 24px; font-weight: 700; white-space: nowrap; }
-.trilho { position: relative; height: 24px; }
-.trilho .base { position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--linha); }
-.trilho .marca-media { position: absolute; top: 4px; width: 2px; height: 16px; margin-left: -1px; background: var(--media); }
-.trilho .ponto { position: absolute; top: 5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--destaque); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--destaque); }
-.extremos { display: flex; justify-content: space-between; font-size: 12px; color: var(--tinta-3); }
-.leitura { margin: 0; font-size: 14px; color: var(--tinta-2); }
+.comparacao { display: flex; flex-direction: column; gap: 6px; padding: 18px 0; border-top: 1px solid var(--linha); }
+.comparacao .rotulo { font-size: 15px; font-weight: 600; color: var(--tinta-2); }
+.comparacao .numero { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.comparacao .valor { font-family: var(--fonte-titulo), Georgia, serif; font-size: 34px; font-weight: 700; line-height: 1.1; }
+.comparacao .complemento { font-size: 15px; color: var(--tinta-3); }
+.selo { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; background: var(--neutro-fundo); color: var(--neutro); }
+.tom-bom .selo { background: var(--bom-fundo); color: var(--bom); }
+.tom-ruim .selo { background: var(--ruim-fundo); color: var(--ruim); }
+
+.trilho { position: relative; height: 46px; margin-top: 4px; }
+.trilho .base { position: absolute; left: 0; right: 0; top: 28px; height: 6px; border-radius: 3px; background: var(--linha-2); }
+.trilho .diferenca { position: absolute; top: 28px; height: 6px; background: var(--neutro); opacity: .55; }
+.tom-bom .trilho .diferenca { background: var(--bom); opacity: .8; }
+.tom-ruim .trilho .diferenca { background: var(--ruim); opacity: .8; }
+.trilho .marca-media { position: absolute; top: 18px; width: 3px; height: 26px; margin-left: -1.5px; background: var(--media); border-radius: 1px; }
+.trilho .texto-media { position: absolute; bottom: 100%; margin-bottom: 2px; transform: translateX(-50%); left: 50%; font-size: 12px; font-weight: 700; color: var(--media-texto); white-space: nowrap; }
+.trilho .ancora-inicio .texto-media { transform: none; left: -2px; }
+.trilho .ancora-fim .texto-media { transform: none; left: auto; right: -2px; }
+.trilho .ponto { position: absolute; top: 22px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--destaque); border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--destaque); }
+.extremos { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--tinta-3); }
+.extremos span:last-child { text-align: right; }
+.leitura { margin: 4px 0 0; font-size: 14px; color: var(--tinta-2); }
 .leitura strong { color: var(--tinta); }
 .chave { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .chave .ponto-mini { width: 10px; height: 10px; border-radius: 50%; background: var(--destaque); display: inline-block; }
-.chave .media-mini { width: 2px; height: 12px; background: var(--media); display: inline-block; }
+.chave .media-mini { width: 3px; height: 12px; background: var(--media); display: inline-block; }
+.chave .media-mini.deitada { width: 14px; height: 3px; }
+.legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--tinta-3); }
+.chave .barra-mini.acima { background: var(--ruim); }
+.chave .barra-mini { width: 10px; height: 12px; background: var(--destaque); display: inline-block; border-radius: 1px; }
+.chave .dia-mini { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.dia-mini.presente, .dia.presente { background: var(--destaque); }
+.dia-mini.falta, .dia.falta { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ruim); }
+
+/* Presença mês a mês */
+.presenca-meses { display: grid; grid-template-columns: repeat(auto-fit, minmax(22px, 1fr)); gap: 4px; align-items: end; }
+.presenca-meses .mes { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.presenca-meses .dias { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; min-height: 20px; }
+.presenca-meses .dia { width: 12px; height: 8px; border-radius: 2px; }
+.presenca-meses .sem-sessao { color: var(--tinta-3); font-size: 14px; line-height: 1; }
+.presenca-meses .nome-mes { font-size: 11px; color: var(--tinta-3); }
+.presenca-meses .conta { font-size: 11px; font-weight: 600; color: var(--tinta-2); min-height: 16px; }
+@media (min-width: 600px) { .presenca-meses .dia { width: 18px; height: 9px; } .presenca-meses .nome-mes, .presenca-meses .conta { font-size: 12px; } }
 
 .anos { display: flex; gap: 6px; flex-wrap: wrap; }
 .anos a { flex: 1 0 64px; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid #c9c9c1; border-radius: var(--raio); color: var(--tinta); text-decoration: none; font-weight: 600; background: var(--branco); }
 .anos a[aria-current="page"] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
 
-.grafico { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; height: 170px; border-bottom: 1px solid #a9a9a2; }
-.grafico .barra { background: var(--destaque); border-radius: 2px 2px 0 0; min-height: 1px; }
+.grafico { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; height: 190px; border-bottom: 1px solid #a9a9a2; }
+.grafico .coluna { position: relative; height: 100%; display: flex; align-items: flex-end; outline: none; cursor: default; }
+.grafico .barra { width: 100%; background: var(--destaque); border-radius: 2px 2px 0 0; min-height: 1px; }
+.grafico .barra.acima { background: var(--ruim); }
 .grafico .barra.incompleta { background: repeating-linear-gradient(45deg, var(--destaque), var(--destaque) 3px, #8e96c9 3px, #8e96c9 6px); }
-.grafico .linha-media { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--media); }
-.grafico .rotulo-media { position: absolute; right: 0; transform: translateY(-110%); font-size: 11px; font-weight: 600; color: var(--media-texto); background: var(--papel); padding: 0 4px; }
+.grafico .marca-mes { position: absolute; left: -2px; right: -2px; height: 3px; margin-bottom: -1.5px; background: var(--media); border-radius: 1px; box-shadow: 0 0 0 1px var(--papel); }
+.grafico .dica { display: none; position: absolute; z-index: 3; bottom: calc(100% + 6px); left: 0; white-space: nowrap; padding: 8px 10px; border-radius: var(--raio); background: var(--tinta); color: #fff; font-size: 12px; line-height: 1.4; flex-direction: column; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
+.grafico .dica-esquerda { left: auto; right: 0; }
+.grafico .dica strong { text-transform: capitalize; }
+.grafico .dica-media { color: #f3b48d; }
+.grafico .coluna:hover .dica, .grafico .coluna:focus .dica, .grafico .coluna:focus-visible .dica { display: flex; }
+.grafico .coluna:hover .barra, .grafico .coluna:focus .barra { filter: brightness(1.2); }
 .meses { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; font-size: 11px; color: var(--tinta-3); text-align: center; }
 
-.categoria { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--linha-2); }
-.categoria .topo-cat { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
-.categoria .barra-cat { position: relative; height: 10px; background: #ececE6; border-radius: 2px; }
-.categoria .barra-cat .preenchido { height: 100%; background: var(--destaque); border-radius: 2px; }
-.categoria .barra-cat .marca-media { position: absolute; top: -3px; width: 2px; height: 16px; background: var(--media); }
-.categoria .nota { font-size: 12px; color: var(--tinta-3); }
+.categoria { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-top: 1px solid var(--linha-2); }
+.categoria .topo-cat { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.categoria .nome-cat { font-size: 15px; flex: 1 1 100%; }
+.categoria .valor-cat { font-family: var(--fonte-titulo), Georgia, serif; font-size: 24px; font-weight: 700; line-height: 1.1; }
+.categoria .selo { margin-left: 2px; }
+.categoria .barra-cat { position: relative; height: 14px; background: var(--linha-2); border-radius: 3px; }
+.categoria .barra-cat .preenchido { height: 100%; background: var(--destaque); border-radius: 3px 0 0 3px; }
+.categoria .barra-cat .excesso { position: absolute; top: 0; height: 100%; background: var(--ruim); border-radius: 0 3px 3px 0; }
+
+.categoria .barra-cat .marca-media { position: absolute; top: -4px; width: 3px; height: 22px; margin-left: -1.5px; background: var(--media); border-radius: 1px; box-shadow: 0 0 0 1px var(--papel); }
+.categoria .nota { font-size: 13px; color: var(--tinta-3); }
+.categoria.tom-ruim .nota { color: var(--ruim); font-weight: 600; }
+
+/* Funil dos projetos de lei */
+.funil { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.funil li { display: flex; flex-direction: column; gap: 4px; }
+.funil .etapa-texto { display: flex; align-items: baseline; gap: 8px; font-size: 15px; }
+.funil .etapa-texto strong { font-family: var(--fonte-titulo), Georgia, serif; font-size: 22px; }
+.funil .porcento { font-size: 13px; color: var(--tinta-3); }
+.funil .etapa-barra { display: flex; justify-content: center; height: 26px; background: var(--linha-2); border-radius: 3px; }
+.funil .etapa-barra span { display: block; height: 100%; background: #8e96c9; border-radius: 3px; }
+.funil li:first-child .etapa-barra span { background: var(--destaque); }
+.funil li.destaque .etapa-barra span { background: var(--bom); }
 
 .linha-do-tempo { list-style: none; margin: 0; padding: 0; }
 .linha-do-tempo li { display: grid; grid-template-columns: 52px 16px 1fr; gap: 10px; }

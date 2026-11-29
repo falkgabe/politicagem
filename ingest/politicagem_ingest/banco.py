@@ -253,6 +253,32 @@ RESUMOS = (
         """,
     ),
     (
+        "resumo_sessoes_mensal",
+        """
+        insert into resumo_sessoes_mensal (ano, mes, dias_sessao)
+        select ano, extract(month from dia)::smallint, count(*)
+        from sessoes_plenario_dias
+        group by ano, extract(month from dia)
+        """,
+    ),
+    (
+        "resumo_presenca_mensal",
+        """
+        insert into resumo_presenca_mensal (id_deputado, ano, mes, dias_presente)
+        select id_deputado, ano, mes, count(*)
+        from (
+            select distinct p.id_deputado, e.ano_arquivo as ano,
+                extract(month from e.data_hora_inicio)::smallint as mes, e.data_hora_inicio::date as dia
+            from eventos_presencas p
+            join eventos e on e.id = p.id_evento
+            join eventos_orgaos o on o.id_evento = e.id and o.sigla_orgao = 'PLEN'
+            where e.tipo = 'Sessão Deliberativa'
+              and e.situacao like 'Encerrada%'
+        ) presencas
+        group by id_deputado, ano, mes
+        """,
+    ),
+    (
         "resumo_proposicoes",
         """
         insert into resumo_proposicoes (id_deputado, total, como_primeiro_autor, viraram_lei, arquivadas,

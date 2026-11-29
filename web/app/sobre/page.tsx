@@ -34,6 +34,24 @@ export default function Sobre() {
         estado. A Câmara publica os recibos com atraso, então os últimos meses costumam aparecer incompletos.
       </p>
 
+      <h2>Presença mês a mês</h2>
+      <p>
+        O gráfico de quadradinhos mostra o ano até agora: um quadrado por dia com sessão de votação, cheio quando o
+        deputado registrou presença e vazado quando não registrou. O número de dias muda muito de um ano para outro.
+        Em ano de eleição, por exemplo, a Câmara quase não vota entre agosto e outubro.
+      </p>
+
+      <h2>Os selos verde, vermelho e cinza</h2>
+      <p>
+        Ao lado de cada número há um selo que compara o deputado com a média. Verde quando o número é melhor para quem
+        paga a conta (mais presença, mais projetos, menos gastos), vermelho quando é pior, e cinza quando está a até
+        10% da média. As cores dizem só isso: não é uma nota ao deputado, e não têm relação com partidos.
+      </p>
+      <p>
+        Nos gastos por tipo de despesa, o trecho vermelho da barra é o quanto o deputado passou da média do estado.
+        O selo mostra quantas vezes a média ele gastou quando passa de 1,5 vez.
+      </p>
+
       <h2>A média</h2>
       <p>
         A média é calculada entre os deputados em exercício hoje. Quem assumiu no meio do ano, como suplentes, tem

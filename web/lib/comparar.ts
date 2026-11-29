@@ -40,3 +40,20 @@ export function comparar(valor: number, todos: number[]): Comparacao {
 export function textoRelacao(c: Comparacao): string {
   return c.relacao === "acima" ? "Acima da média" : c.relacao === "abaixo" ? "Abaixo da média" : "Perto da média";
 }
+
+/**
+ * Como ler a diferença para a média. "mais-e-melhor": presença e projetos. "mais-e-pior": gastos.
+ * O tom só colore a leitura; o texto sempre diz o que aconteceu, sem nota nem adjetivo.
+ */
+export type Sentido = "mais-e-melhor" | "mais-e-pior";
+export type Tom = "bom" | "ruim" | "neutro";
+
+export function veredito(c: Comparacao, sentido: Sentido): { tom: Tom; texto: string } {
+  if (c.relacao === "perto") return { tom: "neutro", texto: "Na média" };
+  const melhor = (c.relacao === "acima") === (sentido === "mais-e-melhor");
+  const texto =
+    sentido === "mais-e-pior"
+      ? c.relacao === "acima" ? "Gasta mais que a média" : "Gasta menos que a média"
+      : c.relacao === "acima" ? "Acima da média" : "Abaixo da média";
+  return { tom: melhor ? "bom" : "ruim", texto };
+}
