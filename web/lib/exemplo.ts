@@ -1,7 +1,7 @@
 // Dados de exemplo, inventados, para ver o site sem o banco (por exemplo, nos testes).
 // O site avisa no topo de cada página quando está usando estes dados.
 
-import type { DetalheDeputado, Deputado, GastoCategoria, Indicadores, PresencaMes } from "./tipos";
+import type { DeclaracaoBens, DetalheDeputado, Deputado, GastoCategoria, Indicadores, PresencaMes } from "./tipos";
 
 const NOMES = [
   "Ana Exemplo", "Bruno Exemplo", "Carla Exemplo", "Davi Exemplo", "Elisa Exemplo", "Fábio Exemplo",
@@ -125,4 +125,34 @@ export function gastosMensaisExemplo(ids: number[], ano: number): { id_deputado:
     for (const g of d?.gastosMensais ?? []) if (g.ano === ano) linhas.push({ id_deputado: id, mes: g.mes, total: g.total });
   }
   return linhas;
+}
+
+const TIPOS_BEM = ["Apartamento", "Casa", "Veículo automotor terrestre", "Caderneta de poupança", "Quotas ou quinhões de capital", "Terreno"];
+
+export function bensExemplo(id: number, ano: number): { tipo_bem: string; valor: number }[] {
+  const n = 2 + Math.round(sorteio(id + ano) * 5);
+  const fator = 1 + (ano - 2014) * 0.12;
+  return Array.from({ length: n }, (_, i) => ({
+    tipo_bem: TIPOS_BEM[(id + i) % TIPOS_BEM.length],
+    valor: Math.round(sorteio(id * 7 + i) * 400000 * fator * (1 + (id % 5))),
+  }));
+}
+
+export function declaracoesExemplo(id: number): DeclaracaoBens[] {
+  const d = deputadosExemplo.find((x) => x.id === id);
+  if (!d) return [];
+  return [2014, 2018, 2022, 2026]
+    .filter((ano) => ano >= 2018 || id % 2 === 0)
+    .map((ano) => {
+      const bens = bensExemplo(id, ano);
+      return {
+        id_deputado: id,
+        ano_eleicao: ano,
+        cargo: ano === 2018 && id % 3 === 0 ? "DEPUTADO ESTADUAL" : "DEPUTADO FEDERAL",
+        sigla_uf: d.sigla_uf,
+        sigla_partido: d.sigla_partido,
+        total_bens: bens.reduce((s, b) => s + b.valor, 0),
+        quantidade_bens: bens.length,
+      };
+    });
 }

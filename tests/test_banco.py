@@ -31,6 +31,7 @@ def test_migracao_roda_uma_vez_so(con):
         "0002_perfil_presenca_proposicoes.sql",
         "0003_resumos_para_o_site.sql",
         "0004_presenca_por_mes.sql",
+        "0005_patrimonio_tse.sql",
     ]
     assert banco.migrar(con) == []
 

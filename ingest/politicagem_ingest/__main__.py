@@ -7,6 +7,7 @@ Exemplos:
     python -m politicagem_ingest perfis
     python -m politicagem_ingest presencas --anos 2023-2026
     python -m politicagem_ingest proposicoes --anos 2019-2026
+    python -m politicagem_ingest patrimonio --anos 2018,2022
     python -m politicagem_ingest resumos         # recalcula os resumos que o site lê
     python -m politicagem_ingest diario          # o que roda toda noite
 """
@@ -16,7 +17,7 @@ from __future__ import annotations
 import argparse
 from datetime import date, datetime, timezone
 
-from . import arquivos_anuais, banco, deputados, despesas, fontes, perfil
+from . import arquivos_anuais, banco, deputados, despesas, fontes, perfil, tse
 
 PRIMEIRO_ANO_DESPESAS = 2008
 # Início da legislatura atual (57ª, 2023-2027): proposições apresentadas desde então mudam de
@@ -110,6 +111,36 @@ def cmd_proposicoes(con, anos: list[int]) -> None:
         print(f"proposições {ano}: {n_p} proposições, {n_a} autorias")
 
 
+def cmd_patrimonio(con, anos: list[int]) -> None:
+    """Bens declarados ao TSE pelos deputados em exercício, em cada eleição geral."""
+    with con.cursor() as cur:
+        cur.execute("select id, nome_civil, data_nascimento from deputados_atuais order by id")
+        atuais = cur.fetchall()
+    # O CPF vem da API da Câmara e fica só nesta lista, em memória, durante a carga.
+    pessoas = []
+    for id_deputado, nome_civil, nascimento in atuais:
+        try:
+            cpf = tse.cpf_do_deputado(id_deputado)
+        except Exception:
+            cpf = None
+        pessoas.append(tse.Pessoa(id_deputado, cpf, nome_civil or "", nascimento))
+    sem_cpf = sum(1 for p in pessoas if not p.cpf)
+
+    todas = {}
+    for ano in anos:
+        todas[ano] = tse.candidaturas(tse.ler_csv_do_zip(fontes.baixar(tse.url_candidatos(ano), timeout=300)), ano)
+    ligadas = tse.ligar(pessoas, todas)
+    del pessoas, todas  # some com os CPFs assim que não precisa mais deles
+
+    for ano in anos:
+        with banco.execucao(con, f"patrimonio_{ano}") as info:
+            procurados = {c.sq_candidato for (_, a), c in ligadas.items() if a == ano}
+            bens = tse.bens(tse.ler_csv_do_zip(fontes.baixar(tse.url_bens(ano), timeout=300)), procurados)
+            info["linhas"] = banco.substituir_patrimonio(con, ano, ligadas, bens)
+        print(f"patrimônio {ano}: {info['linhas']} deputados encontrados entre os candidatos")
+    print(f"deputados em exercício: {len(atuais)} (sem CPF na API da Câmara: {sem_cpf})")
+
+
 def cmd_resumos(con) -> None:
     with banco.execucao(con, "resumos") as info:
         contagens = banco.atualizar_resumos(con)
@@ -129,6 +160,8 @@ def main() -> None:
     for nome, ajuda in (("presencas", "eventos e presenças"), ("proposicoes", "proposições e autores")):
         c = sub.add_parser(nome, help=ajuda)
         c.add_argument("--anos", default=None, help="ex.: 2023-2026 (padrão: ano passado e atual)")
+    t = sub.add_parser("patrimonio", help="bens declarados ao TSE pelos deputados em exercício")
+    t.add_argument("--anos", default=None, help="eleições gerais, ex.: 2018,2022 (padrão: 2006 a 2026)")
     sub.add_parser("resumos", help="recalcula os resumos que o site lê")
     sub.add_parser("diario", help="tudo o que roda toda noite")
     args = p.parse_args()
@@ -154,6 +187,9 @@ def main() -> None:
             cmd_proposicoes(con, _anos(args.anos) if args.anos else recentes)
         elif args.comando == "resumos":
             cmd_resumos(con)
+        elif args.comando == "patrimonio":
+            pedidos = _anos(args.anos) if args.anos else list(tse.ELEICOES_GERAIS)
+            cmd_patrimonio(con, [a for a in pedidos if a in tse.ELEICOES_GERAIS])
         elif args.comando == "diario":
             cmd_migrar(con)
             cmd_deputados(con)
@@ -162,6 +198,9 @@ def main() -> None:
             cmd_proposicoes(con, list(range(INICIO_LEGISLATURA_ATUAL, ano_atual + 1)))
             cmd_perfis(con)
             cmd_resumos(con)
+            # Aos domingos, atualiza os bens da eleição geral mais recente (o TSE ainda corrige os arquivos).
+            if datetime.now(timezone.utc).weekday() == 6:
+                cmd_patrimonio(con, [max(a for a in tse.ELEICOES_GERAIS if a <= ano_atual)])
 
 
 def executar() -> None:

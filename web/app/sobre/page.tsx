@@ -52,6 +52,20 @@ export default function Sobre() {
         O selo mostra quantas vezes a média ele gastou quando passa de 1,5 vez.
       </p>
 
+      <h2>Bens declarados ao TSE</h2>
+      <p>
+        Todo candidato informa à Justiça Eleitoral os bens que tem ao registrar a candidatura. Mostramos o total que cada
+        deputado declarou em cada eleição geral (2006 a 2026) em que foi candidato, a qualquer cargo. São valores
+        informados pelo próprio candidato, quase sempre pelo preço de compra e não pelo valor de mercado, e sem descontar
+        a inflação. Não é o patrimônio de hoje.
+      </p>
+      <p>
+        Para achar o deputado entre os candidatos usamos o CPF que a Câmara informa. O CPF é usado só durante a carga dos
+        dados: não fica guardado no nosso banco e não aparece no site. Também não mostramos a descrição de cada bem,
+        só o tipo e o valor. Como poucas fortunas muito grandes puxariam a média para cima, aqui comparamos com a
+        mediana: metade dos deputados declarou menos, metade declarou mais.
+      </p>
+
       <h2>A média</h2>
       <p>
         A média é calculada entre os deputados em exercício hoje. Quem assumiu no meio do ano, como suplentes, tem

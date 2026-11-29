@@ -8,9 +8,12 @@ import { Foto } from "@/componentes/Foto";
 import { IconeEmail, IconeRede, nomeRede } from "@/componentes/Icones";
 import { LinhaComparacao } from "@/componentes/LinhaComparacao";
 import { PresencaMeses } from "@/componentes/PresencaMeses";
-import { type Comparacao, comparar } from "@/lib/comparar";
+import { type Comparacao, comparar, mediana } from "@/lib/comparar";
 import {
   anoAtual,
+  bensPorTipo,
+  declaracoesDeBens,
+  declaracoesDoAno,
   categoriasDoDeputado,
   categoriasDoGrupo,
   detalhe,
@@ -47,13 +50,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function mediana(valores: number[]): number {
-  const v = [...valores].sort((a, b) => a - b);
-  if (v.length === 0) return 0;
-  const meio = Math.floor(v.length / 2);
-  return v.length % 2 ? v[meio] : (v[meio - 1] + v[meio]) / 2;
-}
-
 export default async function PaginaDeputado({ params, searchParams }: Props) {
   const { id } = await params;
   const dados = await detalhe(Number(id));
@@ -66,14 +62,20 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
   const pedido = Number((await searchParams).ano);
   const anoGastos = anosComGastos.includes(pedido) ? pedido : anosComGastos.includes(ano) ? ano : anosComGastos.at(-1) ?? ano;
 
-  const [todos, todosAnoGastos, lista, categorias, meses, diasAnoAnterior] = await Promise.all([
+  const [todos, todosAnoGastos, lista, categorias, meses, diasAnoAnterior, declaracoes] = await Promise.all([
     indicadores(ano),
     indicadores(anoGastos),
     listarDeputados(),
     categoriasDoDeputado(d.id, anoGastos),
     presencaMensal(d.id, ano),
     diasDeSessao(ano - 1),
+    declaracoesDeBens(d.id),
   ]);
+  // Patrimônio: a declaração mais recente, comparada com a dos outros deputados na mesma eleição.
+  const ultimaDeclaracao = declaracoes?.at(-1) ?? null;
+  const [declaracoesMesmoAno, tiposDeBem] = ultimaDeclaracao
+    ? await Promise.all([declaracoesDoAno(ultimaDeclaracao.ano_eleicao), bensPorTipo(d.id, ultimaDeclaracao.ano_eleicao)])
+    : [[], []];
   const meu = todos.find((n) => n.id === d.id)!;
   const mesmoEstado = todos.filter((n) => n.sigla_uf === d.sigla_uf);
   const mesmoEstadoAnoGastos = todosAnoGastos.filter((n) => n.sigla_uf === d.sigla_uf);
@@ -108,6 +110,13 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
   const medianaProjetos = mediana(todos.map((n) => n.projetos));
   const somaProjetos = todos.reduce((t, n) => t + n.projetos, 0);
   const taxaLeiCamara = somaProjetos ? Math.round((todos.reduce((t, n) => t + n.viraram_lei, 0) / somaProjetos) * 1000) / 10 : 0;
+
+  const cPatrimonio =
+    ultimaDeclaracao && declaracoesMesmoAno.length > 1
+      ? comparar(ultimaDeclaracao.total_bens, declaracoesMesmoAno.map((x) => x.total_bens), { centro: "mediana", escala: "log" })
+      : null;
+  const primeiraDeclaracao = declaracoes?.[0] ?? null;
+  const maiorDeclaracao = Math.max(...(declaracoes ?? []).map((x) => x.total_bens), 1);
 
   // Presença: o ano até o último mês com dados.
   const ultimoMesPresenca = meses ? meses.reduce((m, x) => (x.dias_sessao > 0 ? x.mes : m), 0) : 0;
@@ -396,6 +405,100 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
           </p>
         </section>
 
+        {declaracoes && (
+          <section className="secao" aria-labelledby="patrimonio">
+            <h2 id="patrimonio">Bens declarados ao TSE</h2>
+            {!ultimaDeclaracao ? (
+              <p className="explica">
+                Não encontramos declaração de bens de {d.nome} nos arquivos do Tribunal Superior Eleitoral.
+              </p>
+            ) : (
+              <>
+                <p className="explica">
+                  O que {d.nome} declarou ter ao registrar cada candidatura. É o valor informado pelo próprio candidato,
+                  quase sempre pelo preço de compra, não pelo valor de mercado. Não é o patrimônio de hoje.
+                </p>
+                {cPatrimonio && (
+                  <LinhaComparacao
+                    rotulo={`Total declarado em ${ultimaDeclaracao.ano_eleicao}`}
+                    valor={formatarReaisCurto(ultimaDeclaracao.total_bens)}
+                    complemento={`${ultimaDeclaracao.quantidade_bens} ${ultimaDeclaracao.quantidade_bens === 1 ? "bem" : "bens"}`}
+                    c={cPatrimonio}
+                    sentido="neutro"
+                    centro="mediana"
+                    media={`mediana ${formatarReaisCurto(cPatrimonio.media)}`}
+                    minimo={`menor: ${formatarReaisCurto(cPatrimonio.minimo)}`}
+                    maximo={`maior: ${formatarReaisCurto(cPatrimonio.maximo)}`}
+                    leitura={
+                      <>
+                        Comparado com os {declaracoesMesmoAno.length} deputados em exercício que declararam bens em{" "}
+                        {ultimaDeclaracao.ano_eleicao}. Usamos a mediana (metade declarou menos, metade mais) porque
+                        poucas fortunas muito grandes puxariam a média para cima. Patrimônio não é bom nem ruim, por isso
+                        não usamos cores aqui.
+                      </>
+                    }
+                  />
+                )}
+                {declaracoes.length > 1 && (
+                  <>
+                    <h3 style={{ fontSize: 19, marginTop: 12 }}>Eleição por eleição</h3>
+                    <ol className="funil evolucao">
+                      {declaracoes.map((x) => (
+                        <li key={x.ano_eleicao}>
+                          <span className="etapa-texto">
+                            <span>{x.ano_eleicao}</span>
+                            <strong>{formatarReaisCurto(x.total_bens)}</strong>
+                            <span className="porcento">
+                              {x.cargo ? x.cargo.toLowerCase() : "candidatura"}
+                              {x.sigla_uf && ` (${x.sigla_uf})`}
+                              {x.sigla_partido && ` · ${x.sigla_partido}`}
+                            </span>
+                          </span>
+                          <span className="etapa-barra" aria-hidden="true">
+                            <span style={{ width: `${Math.max((x.total_bens / maiorDeclaracao) * 100, x.total_bens > 0 ? 1 : 0)}%` }} />
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                    {primeiraDeclaracao && primeiraDeclaracao.total_bens > 0 && (
+                      <p className="explica">
+                        De {primeiraDeclaracao.ano_eleicao} para {ultimaDeclaracao.ano_eleicao}, o total declarado foi de{" "}
+                        {formatarReaisCurto(primeiraDeclaracao.total_bens)} para {formatarReaisCurto(ultimaDeclaracao.total_bens)} (
+                        {ultimaDeclaracao.total_bens >= primeiraDeclaracao.total_bens ? "+" : ""}
+                        {formatarNumero(Math.round(((ultimaDeclaracao.total_bens / primeiraDeclaracao.total_bens) - 1) * 1000) / 10)}%).
+                        A inflação do período não está descontada.
+                      </p>
+                    )}
+                  </>
+                )}
+                {tiposDeBem.length > 0 && (
+                  <>
+                    <h3 style={{ fontSize: 19, marginTop: 12 }}>O que declarou em {ultimaDeclaracao.ano_eleicao}</h3>
+                    <dl className="dados-pessoais">
+                      {tiposDeBem.slice(0, 6).map((t) => (
+                        <div key={t.tipo_bem}>
+                          <dt>{t.tipo_bem}{t.quantidade > 1 && ` (${t.quantidade})`}</dt>
+                          <dd>{formatarReaisCurto(t.total)}</dd>
+                        </div>
+                      ))}
+                      {tiposDeBem.length > 6 && (
+                        <div>
+                          <dt>Outros {tiposDeBem.length - 6} tipos</dt>
+                          <dd>{formatarReaisCurto(tiposDeBem.slice(6).reduce((s2, t) => s2 + t.total, 0))}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </>
+                )}
+                <p className="explica" style={{ fontSize: 13 }}>
+                  Fonte: <a href="https://dadosabertos.tse.jus.br">Dados Abertos do TSE</a>. Ligamos o deputado ao
+                  candidato pelo CPF informado pela Câmara, que não guardamos nem mostramos.
+                </p>
+              </>
+            )}
+          </section>
+        )}
+
         {trajetoria.length > 0 && (
           <section className="secao" aria-labelledby="trajetoria">
             <h2 id="trajetoria">Trajetória</h2>
@@ -420,7 +523,6 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
             )}
             {d.escolaridade && <div><dt>Escolaridade</dt><dd>{d.escolaridade}</dd></div>}
             {dados.profissoes.length > 0 && <div><dt>Profissões</dt><dd>{dados.profissoes.join(", ")}</dd></div>}
-            <div><dt>Bens declarados ao TSE</dt><dd>em breve</dd></div>
           </dl>
         </section>
       </div>

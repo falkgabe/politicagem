@@ -217,6 +217,26 @@ def substituir_perfil(con: psycopg.Connection, id_deputado: int, partes: dict, p
                 cur.executemany(f"insert into {tabela} values ({marcadores})", linhas)
 
 
+def substituir_patrimonio(con: psycopg.Connection, ano: int, ligadas: dict, bens_por_sq: dict) -> int:
+    """Regrava as candidaturas e os bens de uma eleição. `ligadas`: {(id_deputado, ano): Candidatura}."""
+    linhas_cand, linhas_bens = [], []
+    for (id_deputado, ano_c), c in ligadas.items():
+        if ano_c != ano:
+            continue
+        itens = bens_por_sq.get(c.sq_candidato, [])
+        linhas_cand.append((id_deputado, ano, c.sq_candidato, c.sigla_uf, c.cargo, c.sigla_partido, c.situacao,
+                            sum((v for _, _, v in itens), 0), len(itens)))
+        linhas_bens.extend((id_deputado, ano, ordem, tipo, valor) for ordem, tipo, valor in itens)
+    with con.cursor() as cur:
+        cur.execute("delete from patrimonio_bens where ano_eleicao = %s", (ano,))
+        cur.execute("delete from patrimonio_candidaturas where ano_eleicao = %s", (ano,))
+        if linhas_cand:
+            cur.executemany("insert into patrimonio_candidaturas values (%s, %s, %s, %s, %s, %s, %s, %s, %s)", linhas_cand)
+        if linhas_bens:
+            cur.executemany("insert into patrimonio_bens values (%s, %s, %s, %s, %s)", linhas_bens)
+    return len(linhas_cand)
+
+
 RESUMOS = (
     (
         "resumo_gastos_mensal",

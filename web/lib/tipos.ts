@@ -69,3 +69,16 @@ export type DetalheDeputado = {
 
 /** Presença em plenário num mês: dias com sessão de votação e dias em que o deputado esteve. */
 export type PresencaMes = { mes: number; dias_sessao: number; dias_presente: number };
+
+/** Uma declaração de bens ao TSE, numa eleição em que o deputado foi candidato. */
+export type DeclaracaoBens = {
+  id_deputado: number;
+  ano_eleicao: number;
+  cargo: string | null;
+  sigla_uf: string | null;
+  sigla_partido: string | null;
+  total_bens: number;
+  quantidade_bens: number;
+};
+
+export type BemPorTipo = { tipo_bem: string; total: number; quantidade: number };
