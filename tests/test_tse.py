@@ -67,6 +67,11 @@ def test_le_o_arquivo_brasil_e_uma_candidatura_por_candidato():
     assert todas[2018][0].cpf is None  # "-4" não vira CPF
 
 
+def test_data_impossivel_vira_vazio():
+    assert tse._data("31/00/1970") is None
+    assert tse._data("01/02/1970") == date(1970, 2, 1)
+
+
 def test_liga_por_cpf_titulo_e_nome_com_nascimento():
     ligadas = tse.ligar(_pessoas(), _todas())
     assert {k: c.sq_candidato for k, c in ligadas.items()} == {

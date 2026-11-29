@@ -79,7 +79,12 @@ def _valor(v: str | None) -> Decimal | None:
 
 def _data(v: str | None) -> date | None:
     m = re.match(r"(\d{2})/(\d{2})/(\d{4})", (v or "").strip())
-    return date(int(m[3]), int(m[2]), int(m[1])) if m else None
+    if not m:
+        return None
+    try:
+        return date(int(m[3]), int(m[2]), int(m[1]))
+    except ValueError:  # o TSE tem datas impossíveis em alguns anos (ex.: mês 00)
+        return None
 
 
 def normalizar_nome(nome: str | None) -> str:

@@ -128,7 +128,13 @@ def cmd_patrimonio(con, anos: list[int]) -> None:
 
     todas = {}
     for ano in anos:
-        todas[ano] = tse.candidaturas(tse.ler_csv_do_zip(fontes.baixar(tse.url_candidatos(ano), timeout=300)), ano)
+        try:
+            todas[ano] = tse.candidaturas(tse.ler_csv_do_zip(fontes.baixar(tse.url_candidatos(ano), timeout=300)), ano)
+        except Exception as erro:  # um ano com arquivo problemático não derruba os outros
+            print(f"candidatos {ano}: erro, ano pulado ({type(erro).__name__}: {str(erro)[:200]})")
+            continue
+        print(f"candidatos {ano}: {len(todas[ano])}")
+    anos = [a for a in anos if a in todas]
     ligadas = tse.ligar(pessoas, todas)
     del pessoas, todas  # some com os CPFs assim que não precisa mais deles
 
