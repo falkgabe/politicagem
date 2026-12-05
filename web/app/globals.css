@@ -185,9 +185,9 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
 
 /* Gráfico mensal: em cada mês, a barra do deputado ao lado da barra da média do estado. */
 .grafico-area { position: relative; padding-left: 60px; margin-top: 8px; }
-.grade { position: absolute; left: 0; right: 0; top: 0; height: 190px; pointer-events: none; }
-.grade span { position: absolute; left: 60px; right: 0; border-top: 1px dashed var(--linha-2); }
-.grade em { position: absolute; left: -60px; top: -8px; width: 54px; white-space: nowrap; text-align: right; font-style: normal; font-size: 11px; color: var(--tinta-3); }
+.grafico-area .linhas-ref { position: absolute; left: 0; right: 0; top: 0; height: 190px; pointer-events: none; }
+.grafico-area .linhas-ref span { position: absolute; left: 60px; right: 0; border-top: 1px dashed var(--linha-2); }
+.grafico-area .linhas-ref em { position: absolute; left: -60px; top: -8px; width: 54px; white-space: nowrap; text-align: right; font-style: normal; font-size: 11px; color: var(--tinta-3); }
 .grafico { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; align-items: end; height: 190px; border-bottom: 1px solid #a9a9a2; }
 .grafico .coluna { position: relative; height: 100%; display: flex; align-items: flex-end; gap: 1px; outline: none; cursor: default; }
 .grafico .barra, .grafico .barra-media { flex: 1 1 0; min-width: 0; border-radius: 2px 2px 0 0; min-height: 1px; }
