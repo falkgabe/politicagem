@@ -274,7 +274,11 @@ function SlideGastos({ p }: { p: DadosPost }) {
             <div style={{ fontSize: 34, fontWeight: 700 }}>{fraseRazao(razao)}</div>
             {g.mesesComparaveis > 0 && (
               <div style={{ fontSize: 26, color: TINTA_2 }}>
-                Abaixo da média de {p.d.sigla_uf} em {g.mesesAbaixo} e acima em {g.mesesAcima} dos {g.mesesComparaveis} meses com dados.
+                {g.mesesAcima === 0
+                  ? `Ficou abaixo da média de ${p.d.sigla_uf} em ${g.mesesAbaixo} dos ${g.mesesComparaveis} meses com dados.`
+                  : g.mesesAbaixo === 0
+                    ? `Ficou acima da média de ${p.d.sigla_uf} em ${g.mesesAcima} dos ${g.mesesComparaveis} meses com dados.`
+                    : `Acima da média de ${p.d.sigla_uf} em ${g.mesesAcima} e abaixo em ${g.mesesAbaixo} dos ${g.mesesComparaveis} meses com dados.`}
               </div>
             )}
           </div>
