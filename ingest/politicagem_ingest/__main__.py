@@ -185,6 +185,8 @@ def cmd_instagram(con, modo: str, id_deputado: int | None) -> None:
 
     site = os.environ.get("SITE_URL", "").strip() or "https://politicagem-iota.vercel.app"
     slides = tuple(int(n) for n in os.environ.get("INSTAGRAM_SLIDES", "1,2,3,4,5,6").split(",") if n.strip())
+    # Garante as tabelas do robô sem esperar a ingestão diária (que pode estar na fila).
+    banco.migrar(con)
     ciclo, posicao, proximo = instagram.proximo_da_fila(con)
 
     if modo == "fila":
