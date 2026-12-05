@@ -6,6 +6,8 @@ Como funciona:
 2. As imagens: o robô abre a página /instagram/<id> do site e fotografa cada um dos 6 slides.
    Os JPEGs ficam em `instagram_imagens` e o site os serve em /instagram/imagem/<nome>.
 3. A publicação: a API do Instagram baixa as imagens por esses links e monta o carrossel.
+   Usamos o login unificado da Meta (portfólio comercial) com um token de usuário do sistema,
+   que não expira. O token fica só no segredo INSTAGRAM_TOKEN do GitHub.
 
 O token do Instagram nunca aparece no log: os erros da API mostram só a mensagem da Meta.
 """
@@ -22,10 +24,9 @@ from datetime import datetime, timezone
 import httpx
 import psycopg
 
-API = "https://graph.instagram.com"
+# Login unificado (Facebook Login for Business): a API fica no graph.facebook.com, com versão.
+API = "https://graph.facebook.com/" + (os.environ.get("META_API_VERSAO", "").strip() or "v23.0")
 SLIDES_PADRAO = (1, 2, 3, 4, 5, 6)
-# A Meta aceita renovar o token depois de 24 h; renovamos uma vez por semana (ele vale 60 dias).
-RENOVAR_TOKEN_APOS_DIAS = 7
 # Depois de publicado, o Instagram guarda a própria cópia; apagamos as nossas depois de alguns dias.
 GUARDAR_IMAGENS_DIAS = 7
 
@@ -209,7 +210,7 @@ class ErroInstagram(RuntimeError):
 
 
 class Instagram:
-    """Cliente mínimo da API do Instagram (login com a conta do Instagram, sem Página do Facebook)."""
+    """Cliente mínimo da API do Instagram, com token de usuário do sistema (login unificado da Meta)."""
 
     def __init__(self, token: str, cliente: httpx.Client | None = None):
         self._token = token
@@ -232,11 +233,36 @@ class Instagram:
             raise ErroInstagram(f"API do Instagram respondeu {r.status_code} em {caminho.split('/')[-1] or caminho}: {msg}")
         return corpo
 
-    def conta(self) -> dict:
-        return self._pedir("GET", "me", fields="user_id,username")
+    def conta(self, id_conta: str) -> dict:
+        """Confere que o token enxerga a conta do Instagram (id e @)."""
+        return self._pedir("GET", id_conta, fields="id,username")
 
-    def renovar_token(self) -> str:
-        return self._pedir("GET", "refresh_access_token", grant_type="ig_refresh_token")["access_token"]
+    def procurar_contas(self) -> list[dict]:
+        """Lista as contas do Instagram que o token enxerga, para descobrir o id (que não é segredo)."""
+        achadas: dict[str, dict] = {}
+        tentativas = [
+            ("me/accounts", {"fields": "instagram_business_account{id,username}"}, "instagram_business_account"),
+        ]
+        for caminho, params, campo in tentativas:
+            try:
+                for item in self._pedir("GET", caminho, **params).get("data", []):
+                    conta = item.get(campo) if campo else item
+                    if conta and conta.get("id"):
+                        achadas[conta["id"]] = conta
+            except ErroInstagram:
+                pass
+        try:
+            empresas = self._pedir("GET", "me/businesses", fields="id,name").get("data", [])
+        except ErroInstagram:
+            empresas = []
+        for empresa in empresas:
+            for borda in ("owned_instagram_accounts", "instagram_accounts"):
+                try:
+                    for conta in self._pedir("GET", f"{empresa['id']}/{borda}", fields="id,username").get("data", []):
+                        achadas.setdefault(conta["id"], conta)
+                except ErroInstagram:
+                    pass
+        return list(achadas.values())
 
     def publicar_carrossel(self, id_conta: str, urls: list[str], texto: str) -> str:
         itens = [self._pedir("POST", f"{id_conta}/media", image_url=u, is_carousel_item="true")["id"] for u in urls]
@@ -258,37 +284,27 @@ class Instagram:
         raise ErroInstagram("O Instagram demorou demais para processar as imagens")
 
 
-def token_atual(con: psycopg.Connection) -> str:
-    """O token guardado no banco (renovado pelo robô) ou, na primeira vez, o do segredo INSTAGRAM_TOKEN."""
-    with con.cursor() as cur:
-        cur.execute("select token, atualizado_em from instagram_credencial where id = 1")
-        linha = cur.fetchone()
-    secreto = os.environ.get("INSTAGRAM_TOKEN", "").strip()
-    if linha:
-        token, atualizado = linha
-        idade = (datetime.now(timezone.utc) - atualizado).days
-        if idade < RENOVAR_TOKEN_APOS_DIAS:
-            return token
-        novo = Instagram(token).renovar_token()
-        _guardar_token(con, novo)
-        return novo
-    if not secreto:
+def token_atual() -> str:
+    """O token de usuário do sistema, do segredo INSTAGRAM_TOKEN (não expira, não fica no banco)."""
+    token = os.environ.get("INSTAGRAM_TOKEN", "").strip()
+    if not token:
         raise SystemExit(
             "Falta o token do Instagram: crie o segredo INSTAGRAM_TOKEN no GitHub"
             " (Settings → Secrets and variables → Actions)."
         )
-    _guardar_token(con, secreto)
-    return secreto
+    return token
 
 
-def _guardar_token(con: psycopg.Connection, token: str) -> None:
-    with con.cursor() as cur:
-        cur.execute(
-            "insert into instagram_credencial (id, token) values (1, %s)"
-            " on conflict (id) do update set token = excluded.token, atualizado_em = now()",
-            (token,),
-        )
-    con.commit()
+def id_da_conta(api: Instagram) -> str:
+    """O id da conta do Instagram: da variável INSTAGRAM_ID ou, se houver só uma, a que o token enxerga."""
+    fixo = os.environ.get("INSTAGRAM_ID", "").strip()
+    if fixo:
+        return fixo
+    contas = api.procurar_contas()
+    if len(contas) == 1:
+        return contas[0]["id"]
+    nomes = ", ".join(f"@{c.get('username')} ({c['id']})" for c in contas) or "nenhuma"
+    raise SystemExit(f"Defina a variável INSTAGRAM_ID no GitHub. Contas que o token enxerga: {nomes}.")
 
 
 def dados_do_deputado(con: psycopg.Connection, id_deputado: int) -> tuple[str, str | None, str | None, str | None]:

@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       modo:
-        description: "teste = gera as imagens sem publicar; publicar = publica o próximo da fila"
+        description: "teste = gera as imagens sem publicar; conta = confere o token; publicar = publica o próximo da fila"
         type: choice
-        options: [teste, fila, publicar]
+        options: [teste, fila, conta, publicar]
         default: teste
       deputado:
         description: "Só no teste: id de um deputado (vazio = o próximo da fila)"
@@ -42,6 +42,7 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          INSTAGRAM_ID: ${{ vars.INSTAGRAM_ID }}
           SITE_URL: ${{ vars.SITE_URL }}
           INSTAGRAM_SLIDES: ${{ vars.INSTAGRAM_SLIDES }}
           MODO: ${{ inputs.modo || 'publicar' }}
