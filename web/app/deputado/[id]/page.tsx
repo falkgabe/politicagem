@@ -77,9 +77,14 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
     votosRecentes(d.id, 10),
   ]);
   // Votações: o ano atual; se ainda não houver votações nominais nele (começo do ano), o anterior.
-  const votosResumoAno = votosAtual && votosAtual.length > 0 ? votosAtual : await resumoVotacoes(ano - 1);
-  const anoVotacoes = votosAtual && votosAtual.length > 0 ? ano : ano - 1;
-  const meuVoto = votosResumoAno?.find((v) => v.id_deputado === d.id) ?? null;
+  // Usa o ano atual; só volta ao ano anterior se o deputado ainda não votou neste ano (por exemplo, em janeiro).
+  const votoAtual = votosAtual?.find((v) => v.id_deputado === d.id) ?? null;
+  const votosAnterior = votoAtual ? null : await resumoVotacoes(ano - 1);
+  const votoAnterior = votosAnterior?.find((v) => v.id_deputado === d.id) ?? null;
+  const usarAnterior = !votoAtual && votoAnterior !== null;
+  const votosResumoAno = usarAnterior ? votosAnterior : votosAtual;
+  const anoVotacoes = usarAnterior ? ano - 1 : ano;
+  const meuVoto = usarAnterior ? votoAnterior : votoAtual;
   // Patrimônio: a declaração mais recente, comparada com a dos outros deputados na mesma eleição.
   const ultimaDeclaracao = declaracoes?.at(-1) ?? null;
   const [declaracoesMesmoAno, tiposDeBem] = ultimaDeclaracao
