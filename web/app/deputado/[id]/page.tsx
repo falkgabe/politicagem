@@ -315,7 +315,7 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
           </nav>
           <p className="explica" style={{ color: "var(--tinta-2)", fontSize: 15 }}>
             Total em {anoGastos}: <strong style={{ color: "var(--tinta)" }}>{formatarReaisCurto(totalAno)}</strong>.
-            Média dos deputados de {nomeUfDep}: <strong style={{ color: "var(--media-texto)" }}>{formatarReaisCurto(mediaMensalEstado)} por mês</strong>.
+            Média dos deputados de {nomeUfDep}: <strong style={{ color: "var(--tinta)" }}>{formatarReaisCurto(mediaMensalEstado)} por mês</strong>.
             {anoGastos === ano && " O ano ainda não acabou, e os últimos meses costumam estar incompletos."}
           </p>
           {mesesComparaveis.length > 0 && (
@@ -326,10 +326,12 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
             </p>
           )}
           <div className="legenda">
-            <span className="chave"><span className="barra-mini" /> {d.nome}</span>
-            <span className="chave"><span className="barra-mini acima" /> {d.nome.split(" ")[0]}, mês acima da média</span>
+            <span className="legenda-titulo">{d.nome} no mês:</span>
+            <span className="chave"><span className="barra-mini acima" /> gastou mais que a média</span>
+            <span className="chave"><span className="barra-mini abaixo" /> gastou menos</span>
+            <span className="chave"><span className="barra-mini perto" /> perto da média</span>
             <span className="chave"><span className="barra-mini media" /> média de {d.sigla_uf}</span>
-            {temIncompleto && <span className="chave"><span className="barra-mini incompleta" /> mês ainda incompleto</span>}
+            {temIncompleto && <span className="chave"><span className="barra-mini perto incompleta" /> mês ainda incompleto</span>}
           </div>
           <div className="grafico-area">
             <div className="grade" aria-hidden="true">
@@ -341,7 +343,7 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
               {porMes.map((v, i) => (
                 <span key={i} className="coluna" tabIndex={0}>
                   <span
-                    className={`barra${anoGastos === ano && i + 1 >= ultimoMes - 1 ? " incompleta" : ""}${mediaPorMes[i] > 0 && v > mediaPorMes[i] * 1.1 ? " acima" : ""}`}
+                    className={`barra${anoGastos === ano && i + 1 >= ultimoMes - 1 ? " incompleta" : ""}${mediaPorMes[i] <= 0 ? " perto" : v > mediaPorMes[i] * 1.1 ? " acima" : v < mediaPorMes[i] * 0.9 ? " abaixo" : " perto"}`}
                     style={{ height: `${(Math.max(v, 0) / escala) * 100}%` }}
                   />
                   <span className="barra-media" style={{ height: `${(Math.max(mediaPorMes[i], 0) / escala) * 100}%` }} />
@@ -350,7 +352,7 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
                     <span>{d.nome}: {formatarReaisCurto(v)}</span>
                     <span className="dica-media">Média {d.sigla_uf}: {formatarReaisCurto(mediaPorMes[i])}</span>
                     {mediaPorMes[i] > 0 && v > 0 && (
-                      <span>{v >= mediaPorMes[i] ? `${formatarReaisCurto(v - mediaPorMes[i])} a mais` : `${formatarReaisCurto(mediaPorMes[i] - v)} a menos`}</span>
+                      <span className={v >= mediaPorMes[i] ? "dica-mais" : "dica-menos"}>{v >= mediaPorMes[i] ? `${formatarReaisCurto(v - mediaPorMes[i])} a mais que a média` : `${formatarReaisCurto(mediaPorMes[i] - v)} a menos que a média`}</span>
                     )}
                   </span>
                 </span>
