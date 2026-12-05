@@ -37,7 +37,7 @@ import { montarTrajetoria } from "@/lib/trajetoria";
 
 export const revalidate = 3600;
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ ano?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ ano?: string; aba?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
@@ -59,7 +59,8 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
 
   // Ano do gráfico de gastos: o pedido na URL, se existir nos dados; senão, o atual.
   const anosComGastos = [...new Set(dados.gastosMensais.map((g) => g.ano))].sort();
-  const pedido = Number((await searchParams).ano);
+  const busca = await searchParams;
+  const pedido = Number(busca.ano);
   const anoGastos = anosComGastos.includes(pedido) ? pedido : anosComGastos.includes(ano) ? ano : anosComGastos.at(-1) ?? ano;
 
   const [todos, todosAnoGastos, lista, categorias, meses, diasAnoAnterior, declaracoes] = await Promise.all([
@@ -175,6 +176,18 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
   const gmail = d.email ? `https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(d.email)}` : null;
   const telefone = d.telefone_gabinete ? `(61) ${d.telefone_gabinete}` : null;
 
+  // Abas: o resumo fica sempre no topo; o detalhe de cada assunto aparece em uma aba, para reduzir a rolagem.
+  const temPresenca = Boolean(meses && ultimoMesPresenca > 0 && meu.dias_sessao != null);
+  const abas = [
+    { id: "presenca", nome: "Presença" },
+    { id: "gastos", nome: "Gastos" },
+    { id: "projetos", nome: "Projetos" },
+    { id: "bens", nome: "Bens" },
+    { id: "perfil", nome: "Perfil" },
+  ];
+  // Quem chega pelo seletor de ano dos gastos (link antigo com ?ano=) cai direto na aba de gastos.
+  const aba = abas.some((a) => a.id === busca.aba) ? busca.aba! : busca.ano ? "gastos" : "presenca";
+
   return (
     <div className="pagina-deputado">
       <div className="corpo-deputado">
@@ -238,7 +251,8 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
                   <>
                     Em {ano}, até {ultimoMesPresenca ? MESES_LONGOS[ultimoMesPresenca - 1] : "agora"}, o plenário teve{" "}
                     {meu.dias_sessao} dias com sessão de votação, e {d.nome} esteve em {meu.dias_presente}. A média da
-                    Câmara é de {formatarNumero(cPresenca.media)} dias. Veja mês a mês abaixo.
+                    Câmara é de {formatarNumero(cPresenca.media)} dias. Veja mês a mês na aba{" "}
+                    <Link href={`/deputado/${d.id}?aba=presenca`} scroll={false}>Presença</Link>.
                   </>
                 }
               />
@@ -287,7 +301,22 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
           </div>
         </section>
 
-        {meses && ultimoMesPresenca > 0 && meu.dias_sessao != null && (
+        <nav className="abas" aria-label="Seções da página">
+          {abas.map((a) => (
+            <Link
+              key={a.id}
+              href={`/deputado/${d.id}?aba=${a.id}${a.id === "gastos" && busca.ano ? `&ano=${anoGastos}` : ""}`}
+              scroll={false}
+              aria-current={a.id === aba ? "page" : undefined}
+            >
+              {a.nome}
+            </Link>
+          ))}
+        </nav>
+
+        {aba === "presenca" && (!temPresenca ? (
+          <p className="explica">Ainda não há dados de presença no plenário em {ano}.</p>
+        ) : (
           <section className="secao" aria-labelledby="presenca">
             <h2 id="presenca">Presença no plenário em {ano}</h2>
             <p className="explica">
@@ -295,20 +324,21 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
               <span className="chave"><span className="dia-mini presente" /> esteve</span> ·{" "}
               <span className="chave"><span className="dia-mini falta" /> não registrou presença</span>
             </p>
-            <PresencaMeses meses={meses} ateMes={ultimoMesPresenca} />
+            <PresencaMeses meses={meses ?? []} ateMes={ultimoMesPresenca} />
             <p className="explica">
               Só contam os dias com sessão de votação no plenário; reuniões de comissão ficam de fora.
               {anoEleitoral && " Em ano de eleição, a Câmara quase não vota entre agosto e outubro, durante a campanha."}
               {diasAnoAnterior != null && ` Em ${ano - 1}, foram ${diasAnoAnterior} dias com votação no ano todo.`}
             </p>
           </section>
-        )}
+        ))}
 
+        {aba === "gastos" && (
         <section className="secao" aria-labelledby="gastos">
           <h2 id="gastos">Gastos com a cota parlamentar</h2>
           <nav className="anos" aria-label="Escolha o ano">
             {anosComGastos.slice(-4).map((a) => (
-              <Link key={a} href={`/deputado/${d.id}?ano=${a}`} scroll={false} aria-current={a === anoGastos ? "page" : undefined}>
+              <Link key={a} href={`/deputado/${d.id}?aba=gastos&ano=${a}`} scroll={false} aria-current={a === anoGastos ? "page" : undefined}>
                 {a}
               </Link>
             ))}
@@ -404,7 +434,9 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
             </>
           )}
         </section>
+        )}
 
+        {aba === "projetos" && (
         <section className="secao" aria-labelledby="projetos">
           <h2 id="projetos">Projetos de lei</h2>
           <p className="explica">
@@ -438,8 +470,11 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
               ` Os outros ${meu.projetos - meu.em_tramitacao - meu.arquivadas - meu.viraram_lei} estão em situações como "aguardando sanção" ou foram anexados a outros projetos.`}
           </p>
         </section>
+        )}
 
-        {declaracoes && (
+        {aba === "bens" && (!declaracoes ? (
+          <p className="explica">Ainda não encontramos declarações de bens ao TSE para {d.nome}.</p>
+        ) : (
           <section className="secao" aria-labelledby="patrimonio">
             <h2 id="patrimonio">Bens declarados ao TSE</h2>
             {!ultimaDeclaracao ? (
@@ -531,9 +566,9 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
               </>
             )}
           </section>
-        )}
+        ))}
 
-        {trajetoria.length > 0 && (
+        {aba === "perfil" && trajetoria.length > 0 && (
           <section className="secao" aria-labelledby="trajetoria">
             <h2 id="trajetoria">Trajetória</h2>
             <ol className="linha-do-tempo">
@@ -548,6 +583,7 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
           </section>
         )}
 
+        {aba === "perfil" && (
         <section className="secao" aria-labelledby="quem">
           <h2 id="quem">Quem é</h2>
           <dl className="dados-pessoais">
@@ -559,6 +595,7 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
             {dados.profissoes.length > 0 && <div><dt>Profissões</dt><dd>{dados.profissoes.join(", ")}</dd></div>}
           </dl>
         </section>
+        )}
       </div>
 
       </div>

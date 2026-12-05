@@ -179,6 +179,12 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
 .presenca-meses .conta { font-size: 11px; font-weight: 600; color: var(--tinta-2); min-height: 16px; }
 @media (min-width: 600px) { .presenca-meses .dia { width: 18px; height: 9px; } .presenca-meses .nome-mes, .presenca-meses .conta { font-size: 12px; } }
 
+/* Abas da página do deputado: ficam presas logo abaixo do topo ao rolar. No celular, rolam para o lado. */
+.abas { position: sticky; top: 57px; z-index: 5; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: -12px -16px 0; padding: 8px 16px; background: var(--papel); border-bottom: 1px solid var(--linha); }
+.abas::-webkit-scrollbar { display: none; }
+.abas a { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; color: var(--tinta-2); text-decoration: none; font-weight: 600; font-size: 15px; }
+.abas a:hover { background: var(--linha-2); color: var(--tinta); }
+.abas a[aria-current="page"] { background: var(--tinta); color: #fff; }
 .anos { display: flex; gap: 6px; flex-wrap: wrap; }
 .anos a { flex: 1 0 64px; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid #c9c9c1; border-radius: var(--raio); color: var(--tinta); text-decoration: none; font-weight: 600; background: var(--branco); }
 .anos a[aria-current="page"] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
