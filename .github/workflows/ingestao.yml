@@ -38,7 +38,7 @@ jobs:
         if: ${{ inputs.comando == 'diagnostico' }}
         env:
           ANOS: ${{ inputs.anos }}
-        run: python scripts/diagnostico_despesas.py $ANOS
+        run: python scripts/$ANOS
       - name: Rodar ingestão
         if: ${{ inputs.comando != 'diagnostico' }}
         env:
