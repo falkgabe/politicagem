@@ -198,6 +198,7 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
   const fmtPct = (v: number) => `${formatarNumero(Math.round(v))}%`;
 
   const abas = [
+    { id: "resumo", nome: "Resumo" },
     { id: "votacoes", nome: "Votações" },
     { id: "presenca", nome: "Presença" },
     { id: "gastos", nome: "Gastos" },
@@ -206,7 +207,7 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
     { id: "perfil", nome: "Perfil" },
   ];
   // Quem chega pelo seletor de ano dos gastos (link antigo com ?ano=) cai direto na aba de gastos.
-  const aba = abas.some((a) => a.id === busca.aba) ? busca.aba! : busca.ano ? "gastos" : meuVoto ? "votacoes" : "presenca";
+  const aba = abas.some((a) => a.id === busca.aba) ? busca.aba! : busca.ano ? "gastos" : "resumo";
 
   return (
     <div className="pagina-deputado">
@@ -248,6 +249,20 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
       </aside>
 
       <div className="coluna-principal">
+        <nav className="abas" aria-label="Seções da página">
+          {abas.map((a) => (
+            <Link
+              key={a.id}
+              href={`/deputado/${d.id}?aba=${a.id}${a.id === "gastos" && busca.ano ? `&ano=${anoGastos}` : ""}`}
+              scroll={false}
+              aria-current={a.id === aba ? "page" : undefined}
+            >
+              {a.nome}
+            </Link>
+          ))}
+        </nav>
+
+        {aba === "resumo" && (
         <section className="secao" aria-labelledby="resumo">
           <h2 id="resumo">Em resumo, {ano}</h2>
           <p className="explica">
@@ -320,19 +335,8 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
             />
           </div>
         </section>
+        )}
 
-        <nav className="abas" aria-label="Seções da página">
-          {abas.map((a) => (
-            <Link
-              key={a.id}
-              href={`/deputado/${d.id}?aba=${a.id}${a.id === "gastos" && busca.ano ? `&ano=${anoGastos}` : ""}`}
-              scroll={false}
-              aria-current={a.id === aba ? "page" : undefined}
-            >
-              {a.nome}
-            </Link>
-          ))}
-        </nav>
 
         {aba === "votacoes" && (!meuVoto ? (
           <p className="explica">Ainda não há votações nominais do plenário para {d.nome} em {anoVotacoes}.</p>
