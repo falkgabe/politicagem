@@ -22,6 +22,8 @@ import {
   indicadores,
   listarDeputados,
   presencaMensal,
+  resumoVotacoes,
+  votosRecentes,
 } from "@/lib/dados";
 import {
   formatarData,
@@ -63,7 +65,7 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
   const pedido = Number(busca.ano);
   const anoGastos = anosComGastos.includes(pedido) ? pedido : anosComGastos.includes(ano) ? ano : anosComGastos.at(-1) ?? ano;
 
-  const [todos, todosAnoGastos, lista, categorias, meses, diasAnoAnterior, declaracoes] = await Promise.all([
+  const [todos, todosAnoGastos, lista, categorias, meses, diasAnoAnterior, declaracoes, votosAtual, votos] = await Promise.all([
     indicadores(ano),
     indicadores(anoGastos),
     listarDeputados(),
@@ -71,7 +73,13 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
     presencaMensal(d.id, ano),
     diasDeSessao(ano - 1),
     declaracoesDeBens(d.id),
+    resumoVotacoes(ano),
+    votosRecentes(d.id, 10),
   ]);
+  // Votações: o ano atual; se ainda não houver votações nominais nele (começo do ano), o anterior.
+  const votosResumoAno = votosAtual && votosAtual.length > 0 ? votosAtual : await resumoVotacoes(ano - 1);
+  const anoVotacoes = votosAtual && votosAtual.length > 0 ? ano : ano - 1;
+  const meuVoto = votosResumoAno?.find((v) => v.id_deputado === d.id) ?? null;
   // Patrimônio: a declaração mais recente, comparada com a dos outros deputados na mesma eleição.
   const ultimaDeclaracao = declaracoes?.at(-1) ?? null;
   const [declaracoesMesmoAno, tiposDeBem] = ultimaDeclaracao
@@ -178,7 +186,19 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
 
   // Abas: o resumo fica sempre no topo; o detalhe de cada assunto aparece em uma aba, para reduzir a rolagem.
   const temPresenca = Boolean(meses && ultimoMesPresenca > 0 && meu.dias_sessao != null);
+  // Alinhamento em %, comparado só com quem tem pelo menos 20 votos comparáveis (para não distorcer).
+  const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 10 : 0);
+  const grupoVotos = (votosResumoAno ?? []).filter((v) => v.comparaveis_partido >= 20 && v.comparaveis_governo >= 20);
+  const cParticipacao = meuVoto && votosResumoAno?.length
+    ? comparar(meuVoto.votou, votosResumoAno.map((v) => v.votou)) : null;
+  const cPartido = meuVoto && meuVoto.comparaveis_partido >= 20
+    ? comparar(pct(meuVoto.com_partido, meuVoto.comparaveis_partido), grupoVotos.map((v) => pct(v.com_partido, v.comparaveis_partido))) : null;
+  const cGoverno = meuVoto && meuVoto.comparaveis_governo >= 20
+    ? comparar(pct(meuVoto.com_governo, meuVoto.comparaveis_governo), grupoVotos.map((v) => pct(v.com_governo, v.comparaveis_governo))) : null;
+  const fmtPct = (v: number) => `${formatarNumero(Math.round(v))}%`;
+
   const abas = [
+    { id: "votacoes", nome: "Votações" },
     { id: "presenca", nome: "Presença" },
     { id: "gastos", nome: "Gastos" },
     { id: "projetos", nome: "Projetos" },
@@ -186,7 +206,7 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
     { id: "perfil", nome: "Perfil" },
   ];
   // Quem chega pelo seletor de ano dos gastos (link antigo com ?ano=) cai direto na aba de gastos.
-  const aba = abas.some((a) => a.id === busca.aba) ? busca.aba! : busca.ano ? "gastos" : "presenca";
+  const aba = abas.some((a) => a.id === busca.aba) ? busca.aba! : busca.ano ? "gastos" : meuVoto ? "votacoes" : "presenca";
 
   return (
     <div className="pagina-deputado">
@@ -313,6 +333,100 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
             </Link>
           ))}
         </nav>
+
+        {aba === "votacoes" && (!meuVoto ? (
+          <p className="explica">Ainda não há votações nominais do plenário para {d.nome} em {anoVotacoes}.</p>
+        ) : (
+          <section className="secao" aria-labelledby="votacoes">
+            <h2 id="votacoes">Votações no plenário em {anoVotacoes}</h2>
+            <p className="explica">
+              Só as votações nominais do plenário, em que o voto de cada deputado fica registrado. Em {anoVotacoes}, foram{" "}
+              {meuVoto.votacoes_no_ano}. Votar com o partido ou com o governo não é bom nem ruim: mostra como{" "}
+              {trat === "deputada" ? "a deputada" : "o deputado"} se posiciona, por isso essas linhas não têm cor.
+            </p>
+            <div>
+              {cParticipacao && (
+                <LinhaComparacao
+                  rotulo="Participação nas votações"
+                  valor={formatarNumero(meuVoto.votou)}
+                  complemento={`de ${meuVoto.votacoes_no_ano} votações`}
+                  c={cParticipacao}
+                  sentido="mais-e-melhor"
+                  media={`média ${formatarNumero(Math.round(cParticipacao.media))}`}
+                  minimo={`menor: ${formatarNumero(cParticipacao.minimo)}`}
+                  maximo={`maior: ${formatarNumero(cParticipacao.maximo)}`}
+                  leitura={<>Conta os votos Sim, Não, Abstenção e Obstrução. Faltas e licenças contam como não votou.</>}
+                />
+              )}
+              {cPartido && (
+                <LinhaComparacao
+                  rotulo={`Votou com a maioria do ${d.sigla_partido}`}
+                  valor={fmtPct(cPartido.valor)}
+                  complemento={`em ${formatarNumero(meuVoto.com_partido)} de ${formatarNumero(meuVoto.comparaveis_partido)} votos`}
+                  c={cPartido}
+                  sentido="neutro"
+                  media={`média ${fmtPct(cPartido.media)}`}
+                  minimo={`menor: ${fmtPct(cPartido.minimo)}`}
+                  maximo={`maior: ${fmtPct(cPartido.maximo)}`}
+                  leitura={
+                    <>
+                      Quantas vezes votou igual à maioria dos outros deputados do mesmo partido naquela votação. Só contam
+                      votos Sim ou Não, quando os colegas não empataram.
+                    </>
+                  }
+                />
+              )}
+              {cGoverno && (
+                <LinhaComparacao
+                  rotulo="Votou como o governo orientou"
+                  valor={fmtPct(cGoverno.valor)}
+                  complemento={`em ${formatarNumero(meuVoto.com_governo)} de ${formatarNumero(meuVoto.comparaveis_governo)} votos`}
+                  c={cGoverno}
+                  sentido="neutro"
+                  media={`média ${fmtPct(cGoverno.media)}`}
+                  minimo={`menor: ${fmtPct(cGoverno.minimo)}`}
+                  maximo={`maior: ${fmtPct(cGoverno.maximo)}`}
+                  leitura={
+                    <>
+                      Quantas vezes o voto foi igual à orientação do líder do governo na Câmara (Sim ou Não). Ajuda a ver se{" "}
+                      {trat === "deputada" ? "a deputada" : "o deputado"} costuma votar com a base do governo ou com a oposição.
+                    </>
+                  }
+                />
+              )}
+            </div>
+            {votos.length > 0 && (
+              <>
+                <h3 style={{ fontSize: 19, marginTop: 16 }}>Votos mais recentes</h3>
+                <ol className="lista-votos">
+                  {votos.map((v) => {
+                    const contraPartido = v.maioria_partido && (v.voto === "Sim" || v.voto === "Não") && v.voto !== v.maioria_partido;
+                    return (
+                      <li key={v.id_votacao}>
+                        <div className="voto-topo">
+                          <span className="voto-data">{formatarData(v.data)}</span>
+                          <strong>{v.titulo_proposicao}</strong>
+                          {v.aprovacao != null && <span className="voto-resultado">{v.aprovacao ? "aprovada" : "rejeitada"}</span>}
+                        </div>
+                        {v.ementa_proposicao && <p className="voto-ementa">{v.ementa_proposicao}</p>}
+                        <div className="voto-chips">
+                          <span className={`chip-voto voto-${v.voto === "Sim" ? "sim" : v.voto === "Não" ? "nao" : "outro"}`}>Votou {v.voto}</span>
+                          {v.orientacao_governo && <span className="chip">Governo: {v.orientacao_governo}</span>}
+                          {v.maioria_partido && <span className="chip">Maioria do {v.sigla_partido ?? "partido"}: {v.maioria_partido}</span>}
+                          {contraPartido && <span className="chip destaque-chip">votou diferente do partido</span>}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+                <p className="explica">
+                  Fonte: <a href="https://dadosabertos.camara.leg.br">Dados Abertos da Câmara</a>. Mostramos as votações sobre
+                  proposições; votações de requerimentos e procedimentos ficam de fora desta lista.
+                </p>
+              </>
+            )}
+          </section>
+        ))}
 
         {aba === "presenca" && (!temPresenca ? (
           <p className="explica">Ainda não há dados de presença no plenário em {ano}.</p>

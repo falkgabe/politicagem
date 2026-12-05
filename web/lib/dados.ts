@@ -4,7 +4,9 @@ import { cache } from "react";
 
 import * as exemplo from "./exemplo";
 import { buscar, temBanco } from "./supabase";
-import type { BemPorTipo, DeclaracaoBens, DetalheDeputado, Deputado, GastoCategoria, Indicadores, PresencaMes } from "./tipos";
+import type {
+  BemPorTipo, DeclaracaoBens, DetalheDeputado, Deputado, GastoCategoria, Indicadores, PresencaMes, ResumoVotacoes, VotoDetalhe,
+} from "./tipos";
 
 export const usandoExemplo = !temBanco;
 
@@ -194,6 +196,33 @@ export async function bensPorTipo(id: number, ano: number): Promise<BemPorTipo[]
     porTipo.set(tipo, atual);
   }
   return [...porTipo.values()].sort((a, b) => b.total - a.total);
+}
+
+const COLUNAS_RESUMO_VOTACOES =
+  "id_deputado,ano,votacoes_no_ano,votou,com_partido,comparaveis_partido,com_governo,comparaveis_governo";
+
+/** Participação e alinhamento de todos os deputados em exercício num ano. Null se a tabela ainda não existe. */
+export const resumoVotacoes = cache(async (ano: number): Promise<ResumoVotacoes[] | null> => {
+  if (!temBanco) return exemplo.resumoVotacoesExemplo(ano);
+  try {
+    const linhas = await buscar<ResumoVotacoes>("resumo_votacoes", COLUNAS_RESUMO_VOTACOES, { ano: `eq.${ano}` });
+    const atuais = new Set((await listarDeputados()).map((d) => d.id));
+    return linhas.filter((l) => atuais.has(l.id_deputado));
+  } catch {
+    return null;
+  }
+});
+
+/** Os votos mais recentes do deputado em votações sobre proposições, do mais novo ao mais antigo. */
+export async function votosRecentes(id: number, limite = 10): Promise<VotoDetalhe[]> {
+  if (!temBanco) return exemplo.votosExemplo(id).slice(0, limite);
+  return buscar<VotoDetalhe>(
+    "votos_detalhe",
+    "id_votacao,data,voto,sigla_partido,aprovacao,votos_sim,votos_nao,descricao,titulo_proposicao,ementa_proposicao,orientacao_governo,maioria_partido",
+    { id_deputado: `eq.${id}`, titulo_proposicao: "not.is.null" },
+    "data_hora_registro.desc",
+    limite,
+  ).catch(() => []);
 }
 
 /** Quando a última carga terminou sem erro. */

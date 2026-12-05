@@ -269,3 +269,17 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
 .texto-longo h1 { font-size: 36px; margin-bottom: 16px; }
 .texto-longo h2 { font-size: 22px; margin: 28px 0 8px; }
 .texto-longo p, .texto-longo li { color: var(--tinta-2); }
+
+/* Votos recentes na aba Votações. */
+.lista-votos { list-style: none; margin: 8px 0 0; padding: 0; }
+.lista-votos li { padding: 14px 0; border-top: 1px solid var(--linha-2); }
+.voto-topo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.voto-data { font-size: 13px; color: var(--tinta-3); }
+.voto-resultado { font-size: 13px; color: var(--tinta-3); }
+.voto-ementa { margin: 4px 0 8px; font-size: 14px; color: var(--tinta-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.voto-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.voto-chips .chip, .voto-chips .chip-voto { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 999px; font-size: 13px; background: var(--neutro-fundo); color: var(--tinta-2); }
+.voto-chips .chip-voto { font-weight: 700; background: var(--tinta-2); color: #fff; }
+.voto-chips .chip-voto.voto-sim { background: #1f4e79; }
+.voto-chips .chip-voto.voto-nao { background: #6b3a1f; }
+.voto-chips .destaque-chip { background: #fff3cd; color: #6b4e00; font-weight: 600; }

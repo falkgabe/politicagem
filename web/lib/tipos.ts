@@ -82,3 +82,31 @@ export type DeclaracaoBens = {
 };
 
 export type BemPorTipo = { tipo_bem: string; total: number; quantidade: number };
+
+/** Participação e alinhamento nas votações nominais do plenário, num ano. */
+export type ResumoVotacoes = {
+  id_deputado: number;
+  ano: number;
+  votacoes_no_ano: number;
+  votou: number;
+  com_partido: number;
+  comparaveis_partido: number;
+  com_governo: number;
+  comparaveis_governo: number;
+};
+
+/** Um voto do deputado, com o que foi votado e como o governo e os colegas de partido votaram. */
+export type VotoDetalhe = {
+  id_votacao: string;
+  data: string | null;
+  voto: string;
+  sigla_partido: string | null;
+  aprovacao: number | null;
+  votos_sim: number | null;
+  votos_nao: number | null;
+  descricao: string | null;
+  titulo_proposicao: string | null;
+  ementa_proposicao: string | null;
+  orientacao_governo: string | null;
+  maioria_partido: string | null;
+};

@@ -1,7 +1,9 @@
 // Dados de exemplo, inventados, para ver o site sem o banco (por exemplo, nos testes).
 // O site avisa no topo de cada página quando está usando estes dados.
 
-import type { DeclaracaoBens, DetalheDeputado, Deputado, GastoCategoria, Indicadores, PresencaMes } from "./tipos";
+import type {
+  DeclaracaoBens, DetalheDeputado, Deputado, GastoCategoria, Indicadores, PresencaMes, ResumoVotacoes, VotoDetalhe,
+} from "./tipos";
 
 const NOMES = [
   "Ana Exemplo", "Bruno Exemplo", "Carla Exemplo", "Davi Exemplo", "Elisa Exemplo", "Fábio Exemplo",
@@ -155,4 +157,53 @@ export function declaracoesExemplo(id: number): DeclaracaoBens[] {
         quantidade_bens: bens.length,
       };
     });
+}
+
+export function resumoVotacoesExemplo(ano: number): ResumoVotacoes[] {
+  return deputadosExemplo.map((d) => {
+    const total = 400;
+    const votou = Math.round(total * (0.55 + sorteio(d.id + ano) * 0.45));
+    const cmp = Math.round(votou * 0.9);
+    return {
+      id_deputado: d.id,
+      ano,
+      votacoes_no_ano: total,
+      votou,
+      com_partido: Math.round(cmp * (0.75 + sorteio(d.id * 3) * 0.25)),
+      comparaveis_partido: cmp,
+      com_governo: Math.round(cmp * (0.2 + sorteio(d.id * 5) * 0.75)),
+      comparaveis_governo: cmp,
+    };
+  });
+}
+
+const TEMAS = [
+  ["PL 1234/2025", "Cria o programa nacional de exemplo para escolas públicas."],
+  ["PEC 10/2025", "Altera a Constituição para tratar de um tema de exemplo."],
+  ["MPV 1300/2025", "Abre crédito extraordinário de exemplo."],
+  ["PLP 45/2025", "Muda regras fiscais de exemplo para estados e municípios."],
+  ["PL 987/2024", "Regulamenta um serviço de exemplo."],
+];
+
+export function votosExemplo(id: number): VotoDetalhe[] {
+  return Array.from({ length: 12 }, (_, i) => {
+    const [titulo, ementa] = TEMAS[i % TEMAS.length];
+    const voto = sorteio(id + i * 11) > 0.45 ? "Sim" : "Não";
+    const governo = sorteio(i * 13) > 0.4 ? "Sim" : "Não";
+    const maioria = sorteio(id * 2 + i) > 0.15 ? voto : voto === "Sim" ? "Não" : "Sim";
+    return {
+      id_votacao: `${id}-${i}`,
+      data: `2026-${String(11 - Math.floor(i / 2)).padStart(2, "0")}-${String(20 - i).padStart(2, "0")}`,
+      voto,
+      sigla_partido: null,
+      aprovacao: sorteio(i * 7) > 0.3 ? 1 : 0,
+      votos_sim: 300 - i * 9,
+      votos_nao: 120 + i * 7,
+      descricao: "Aprovado o texto de exemplo.",
+      titulo_proposicao: titulo,
+      ementa_proposicao: ementa,
+      orientacao_governo: governo,
+      maioria_partido: maioria,
+    };
+  });
 }
