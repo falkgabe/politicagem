@@ -224,7 +224,7 @@ def cmd_instagram(con, modo: str, id_deputado: int | None) -> None:
 
     if modo == "conta":
         # Confere o token e mostra a conta do Instagram que ele enxerga (o id não é segredo).
-        api = instagram.Instagram(instagram.token_atual())
+        api = instagram.Instagram(instagram.token_atual(con))
         id_conta = instagram.id_da_conta(api)
         dados = api.conta(id_conta)
         print(f"token ok: conta do Instagram @{dados.get('username')} (INSTAGRAM_ID = {dados.get('id')})")
@@ -261,7 +261,7 @@ def cmd_instagram(con, modo: str, id_deputado: int | None) -> None:
                 print("  ", u)
             print("legenda:\n" + texto)
             return
-        api = instagram.Instagram(instagram.token_atual())
+        api = instagram.Instagram(instagram.token_atual(con))
         id_post = api.publicar_carrossel(instagram.id_da_conta(api), urls, texto)
         instagram.marcar_publicado(con, ciclo, posicao, id_post)
     print(f"publicado: {nome} ({partido}-{uf}), rodada {ciclo}, posição {posicao}")
