@@ -334,7 +334,7 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
             {temIncompleto && <span className="chave"><span className="barra-mini perto incompleta" /> mês ainda incompleto</span>}
           </div>
           <div className="grafico-area">
-            <div className="grade" aria-hidden="true">
+            <div className="linhas-ref" aria-hidden="true">
               {linhasGrade.map((v) => (
                 <span key={v} style={{ bottom: `${(v / escala) * 100}%` }}><em>{formatarReaisCurto(v)}</em></span>
               ))}
