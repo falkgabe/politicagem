@@ -97,3 +97,26 @@ def test_falta_token_para_com_instrucao(monkeypatch):
     with pytest.raises(SystemExit) as saida:
         instagram.token_atual()
     assert "INSTAGRAM_TOKEN" in str(saida.value)
+
+
+def test_token_do_instagram_usa_graph_instagram_e_acha_a_conta():
+    vistos = []
+
+    def responder(pedido: httpx.Request) -> httpx.Response:
+        vistos.append(pedido.url.host)
+        return httpx.Response(200, json={"user_id": 1784, "username": "brasilidados.br"})
+
+    api = instagram.Instagram("IGAAteste", httpx.Client(transport=httpx.MockTransport(responder)))
+    assert instagram.id_da_conta(api) == "1784"
+    assert vistos == ["graph.instagram.com"]
+
+
+def test_token_de_sistema_usa_graph_facebook():
+    vistos = []
+
+    def responder(pedido: httpx.Request) -> httpx.Response:
+        vistos.append(pedido.url.host)
+        return httpx.Response(200, json={"id": "1784", "username": "brasilidados.br"})
+
+    instagram.Instagram("EAAteste", httpx.Client(transport=httpx.MockTransport(responder))).conta("1784")
+    assert vistos == ["graph.facebook.com"]
