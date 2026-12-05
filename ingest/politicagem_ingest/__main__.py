@@ -221,6 +221,15 @@ def cmd_instagram(con, modo: str, id_deputado: int | None) -> None:
         raise SystemExit("INSTAGRAM_SLIDES não tem nenhum slide válido (ex.: 1,2,5,6).")
     # Garante as tabelas do robô sem esperar a ingestão diária (que pode estar na fila).
     banco.migrar(con)
+
+    if modo == "conta":
+        # Confere o token e mostra a conta do Instagram que ele enxerga (o id não é segredo).
+        api = instagram.Instagram(instagram.token_atual())
+        id_conta = instagram.id_da_conta(api)
+        dados = api.conta(id_conta)
+        print(f"token ok: conta do Instagram @{dados.get('username')} (INSTAGRAM_ID = {dados.get('id')})")
+        return
+
     ciclo, posicao, proximo = instagram.proximo_da_fila(con)
 
     if modo == "fila":
@@ -252,9 +261,8 @@ def cmd_instagram(con, modo: str, id_deputado: int | None) -> None:
                 print("  ", u)
             print("legenda:\n" + texto)
             return
-        api = instagram.Instagram(instagram.token_atual(con))
-        conta = api.conta()
-        id_post = api.publicar_carrossel(conta["user_id"], urls, texto)
+        api = instagram.Instagram(instagram.token_atual())
+        id_post = api.publicar_carrossel(instagram.id_da_conta(api), urls, texto)
         instagram.marcar_publicado(con, ciclo, posicao, id_post)
     print(f"publicado: {nome} ({partido}-{uf}), rodada {ciclo}, posição {posicao}")
 
@@ -277,7 +285,7 @@ def main() -> None:
     sub.add_parser("resumos", help="recalcula os resumos que o site lê")
     sub.add_parser("diario", help="tudo o que roda toda noite")
     ig = sub.add_parser("instagram", help="robô do Instagram")
-    ig.add_argument("modo", choices=["fila", "teste", "publicar"])
+    ig.add_argument("modo", choices=["fila", "teste", "conta", "publicar"])
     ig.add_argument("--deputado", type=int, default=None, help="só no teste: id de um deputado específico")
     args = p.parse_args()
 

@@ -60,7 +60,7 @@ def test_erro_da_api_nao_mostra_token():
 
     api = instagram.Instagram(token, httpx.Client(transport=httpx.MockTransport(responder)))
     with pytest.raises(instagram.ErroInstagram) as erro:
-        api.conta()
+        api.conta("17841400000000000")
     assert token not in str(erro.value)
     assert "Invalid OAuth access token" in str(erro.value)
 
@@ -73,5 +73,27 @@ def test_falha_de_rede_nao_mostra_token():
 
     api = instagram.Instagram(token, httpx.Client(transport=httpx.MockTransport(responder)))
     with pytest.raises(instagram.ErroInstagram) as erro:
-        api.conta()
+        api.conta("17841400000000000")
     assert token not in str(erro.value)
+
+
+def test_procurar_contas_acha_pelo_portfolio():
+    def responder(pedido: httpx.Request) -> httpx.Response:
+        caminho = pedido.url.path
+        if caminho.endswith("/me/accounts"):
+            return httpx.Response(200, json={"data": []})
+        if caminho.endswith("/me/businesses"):
+            return httpx.Response(200, json={"data": [{"id": "111", "name": "Brasilidados"}]})
+        if caminho.endswith("/111/owned_instagram_accounts"):
+            return httpx.Response(200, json={"data": [{"id": "1784", "username": "brasilidados.br"}]})
+        return httpx.Response(400, json={"error": {"message": "nope"}})
+
+    api = instagram.Instagram("t", httpx.Client(transport=httpx.MockTransport(responder)))
+    assert instagram.id_da_conta(api) == "1784"
+
+
+def test_falta_token_para_com_instrucao(monkeypatch):
+    monkeypatch.delenv("INSTAGRAM_TOKEN", raising=False)
+    with pytest.raises(SystemExit) as saida:
+        instagram.token_atual()
+    assert "INSTAGRAM_TOKEN" in str(saida.value)
