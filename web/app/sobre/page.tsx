@@ -7,7 +7,7 @@ export default function Sobre() {
     <article className="texto-longo">
       <h1>Como ler os dados</h1>
       <p>
-        O Politicagem junta dados públicos da Câmara dos Deputados e mostra cada número ao lado da média, para você
+        O Brasilidados junta dados públicos da Câmara dos Deputados e mostra cada número ao lado da média, para você
         saber se ele é alto, baixo ou normal. Não damos notas nem rankings: um número sozinho raramente conta a história
         toda.
       </p>
