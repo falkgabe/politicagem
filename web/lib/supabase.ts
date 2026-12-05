@@ -21,13 +21,15 @@ export async function buscar<T>(
   colunas: string,
   filtros: Record<string, string> = {},
   ordem?: string,
+  /** Quantas linhas no máximo (por padrão, todas). */
+  maximo?: number,
 ): Promise<T[]> {
   if (!temBanco) throw new Error("Banco não configurado");
   const linhas: T[] = [];
   for (let inicio = 0; ; inicio += POR_PAGINA) {
     const params = new URLSearchParams({ select: colunas, ...filtros });
     if (ordem) params.set("order", ordem);
-    params.set("limit", String(POR_PAGINA));
+    params.set("limit", String(maximo ? Math.min(maximo, POR_PAGINA) : POR_PAGINA));
     params.set("offset", String(inicio));
     const resposta = await fetch(`${URL_BASE}/rest/v1/${tabela}?${params}`, {
       headers: { apikey: CHAVE!, Authorization: `Bearer ${CHAVE}` },
@@ -38,6 +40,6 @@ export async function buscar<T>(
     }
     const pagina = (await resposta.json()) as T[];
     linhas.push(...pagina);
-    if (pagina.length < POR_PAGINA) return linhas;
+    if (pagina.length < POR_PAGINA || (maximo && linhas.length >= maximo)) return maximo ? linhas.slice(0, maximo) : linhas;
   }
 }

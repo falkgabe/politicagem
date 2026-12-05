@@ -66,6 +66,21 @@ export default function Sobre() {
         mediana: metade dos deputados declarou menos, metade declarou mais.
       </p>
 
+      <h2>Votações no plenário</h2>
+      <p>
+        Usamos só as votações nominais do plenário, em que o voto de cada deputado fica registrado. Mostramos três números
+        por ano: a <strong>participação</strong> (em quantas votações votou Sim, Não, Abstenção ou Obstrução; faltas e
+        licenças contam como não votou), quantas vezes votou com a <strong>maioria do partido</strong> (a maioria dos
+        outros deputados do mesmo partido naquela votação, só quando há ao menos dois colegas votando Sim ou Não e sem
+        empate) e quantas vezes votou como o <strong>governo orientou</strong> (a orientação do líder do governo na
+        Câmara, quando ela é Sim ou Não). O presidente da Câmara, que não vota, fica de fora.
+      </p>
+      <p>
+        Usamos a maioria do partido, e não a orientação do líder, porque muitas vezes a orientação é dada por bloco ou
+        federação, com nomes abreviados que não dá para ligar a um partido com segurança. Votar com o partido ou com o
+        governo não é bom nem ruim, por isso esses números aparecem sem cor.
+      </p>
+
       <h2>A média</h2>
       <p>
         A média é calculada entre os deputados em exercício hoje. Quem assumiu no meio do ano, como suplentes, tem
