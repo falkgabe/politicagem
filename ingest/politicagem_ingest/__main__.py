@@ -11,6 +11,9 @@ Exemplos:
     python -m politicagem_ingest votacoes --anos 2023-2026
     python -m politicagem_ingest resumos         # recalcula os resumos que o site lê
     python -m politicagem_ingest diario          # o que roda toda noite
+    python -m politicagem_ingest instagram fila      # mostra os próximos da fila do sorteio
+    python -m politicagem_ingest instagram teste     # gera as imagens do próximo, sem publicar
+    python -m politicagem_ingest instagram publicar  # publica o próximo da fila
 """
 
 from __future__ import annotations
@@ -18,7 +21,7 @@ from __future__ import annotations
 import argparse
 from datetime import date, datetime, timezone
 
-from . import arquivos_anuais, banco, deputados, despesas, fontes, perfil, tse
+from . import arquivos_anuais, banco, deputados, despesas, fontes, instagram, perfil, tse
 
 PRIMEIRO_ANO_DESPESAS = 2008
 # Início da legislatura atual (57ª, 2023-2027): proposições apresentadas desde então mudam de
@@ -177,6 +180,49 @@ def cmd_resumos(con) -> None:
         print(f"{tabela}: {n} linhas")
 
 
+def cmd_instagram(con, modo: str, id_deputado: int | None) -> None:
+    import os
+
+    site = os.environ.get("SITE_URL", "").strip() or "https://politicagem-iota.vercel.app"
+    slides = tuple(int(n) for n in os.environ.get("INSTAGRAM_SLIDES", "1,2,3,4,5,6").split(",") if n.strip())
+    ciclo, posicao, proximo = instagram.proximo_da_fila(con)
+
+    if modo == "fila":
+        with con.cursor() as cur:
+            cur.execute(
+                "select f.posicao, a.nome, f.sigla_partido, a.sigla_uf from instagram_fila f"
+                " left join deputados_atuais a on a.id = f.id_deputado"
+                " where f.ciclo = %s and f.situacao = 'na_fila' order by f.posicao limit 10",
+                (ciclo,),
+            )
+            print(f"rodada {ciclo}, próximos da fila:")
+            for pos, nome, partido, uf in cur.fetchall():
+                print(f"  {pos:>3}. {nome} ({partido}-{uf})")
+        return
+
+    if modo == "publicar" and id_deputado and id_deputado != proximo:
+        raise SystemExit("Para publicar, use a fila: o deputado pedido não é o próximo do sorteio.")
+    alvo = id_deputado or proximo
+    nome, sexo, partido, uf = instagram.dados_do_deputado(con, alvo)
+    with banco.execucao(con, f"instagram_{modo}") as info:
+        imagens = instagram.capturar_slides(site, alvo, slides)
+        nomes = instagram.gravar_imagens(con, alvo, imagens, slides)
+        urls = [instagram.url_imagem(site, n) for n in nomes]
+        texto = instagram.legenda(nome, sexo, partido, uf, alvo, site)
+        info["linhas"] = len(urls)
+        if modo == "teste":
+            print(f"TESTE (nada foi publicado): {nome} ({partido}-{uf})")
+            for u in urls:
+                print("  ", u)
+            print("legenda:\n" + texto)
+            return
+        api = instagram.Instagram(instagram.token_atual(con))
+        conta = api.conta()
+        id_post = api.publicar_carrossel(conta["user_id"], urls, texto)
+        instagram.marcar_publicado(con, ciclo, posicao, id_post)
+    print(f"publicado: {nome} ({partido}-{uf}), rodada {ciclo}, posição {posicao}")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(prog="politicagem_ingest")
     sub = p.add_subparsers(dest="comando", required=True)
@@ -194,6 +240,9 @@ def main() -> None:
     v.add_argument("--anos", default=None, help="ex.: 2023-2026 (padrão: ano passado e atual)")
     sub.add_parser("resumos", help="recalcula os resumos que o site lê")
     sub.add_parser("diario", help="tudo o que roda toda noite")
+    ig = sub.add_parser("instagram", help="robô do Instagram")
+    ig.add_argument("modo", choices=["fila", "teste", "publicar"])
+    ig.add_argument("--deputado", type=int, default=None, help="só no teste: id de um deputado específico")
     args = p.parse_args()
 
     ano_atual = date.today().year
@@ -222,6 +271,8 @@ def main() -> None:
         elif args.comando == "patrimonio":
             pedidos = _anos(args.anos) if args.anos else list(tse.ELEICOES_GERAIS)
             cmd_patrimonio(con, [a for a in pedidos if a in tse.ELEICOES_GERAIS])
+        elif args.comando == "instagram":
+            cmd_instagram(con, args.modo, args.deputado)
         elif args.comando == "diario":
             cmd_migrar(con)
             cmd_deputados(con)
