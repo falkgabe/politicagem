@@ -26,14 +26,10 @@ def con():
 
 
 def test_migracao_roda_uma_vez_so(con):
-    assert banco.migrar(con) == [
-        "0001_inicial.sql",
-        "0002_perfil_presenca_proposicoes.sql",
-        "0003_resumos_para_o_site.sql",
-        "0004_presenca_por_mes.sql",
-        "0005_patrimonio_tse.sql",
-        "0006_votacoes.sql",
-    ]
+    # Todas as migrações da pasta, em ordem; assim o teste não quebra a cada migração nova.
+    todas = sorted(p.name for p in (Path(__file__).parent.parent / "db" / "migrations").glob("*.sql"))
+    assert todas[0] == "0001_inicial.sql"
+    assert banco.migrar(con) == todas
     assert banco.migrar(con) == []
 
 
