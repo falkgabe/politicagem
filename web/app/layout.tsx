@@ -49,7 +49,8 @@ export default async function Layout({ children }: { children: React.ReactNode }
             <p>
               O Brasilidados é gratuito, não tem partido e não dá notas a ninguém: mostra os números e explica o que
               cada um significa. O código é aberto em{" "}
-              <a href="https://github.com/falkgabe/politicagem">github.com/falkgabe/politicagem</a>.
+              <a href="https://github.com/falkgabe/politicagem">github.com/falkgabe/politicagem</a>.{" "}
+              <Link href="/privacidade">Privacidade</Link>.
             </p>
           </div>
         </footer>
