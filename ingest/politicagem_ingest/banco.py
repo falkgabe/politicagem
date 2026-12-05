@@ -147,6 +147,9 @@ def substituir_despesas_do_ano(
     """Apaga o ano e grava de novo, na mesma transação (quem lê nunca vê o ano vazio)."""
     n = 0
     with con.cursor() as cur:
+        # Um ano inteiro tem até 400 mil linhas: mais do que o limite padrão de tempo por comando
+        # do Supabase. Vale só para esta transação.
+        cur.execute("set local statement_timeout = '30min'")
         cur.execute("delete from despesas where ano_arquivo = %s", (ano_arquivo,))
         with cur.copy(f"copy despesas ({', '.join(colunas)}) from stdin") as copia:
             for linha in linhas:
