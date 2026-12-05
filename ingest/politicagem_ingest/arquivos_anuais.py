@@ -122,3 +122,75 @@ def linhas_autores(dados: list[dict], ano: int) -> Iterator[tuple]:
             _int(a.get("ordemAssinatura")),
             str(a.get("proponente")) == "1",
         )
+
+
+# Votações do plenário ------------------------------------------------------------------------
+# Os arquivos trazem também as votações das comissões; guardamos só as do plenário (PLEN).
+
+COLUNAS_VOTACOES = (
+    "id", "ano_arquivo", "data", "data_hora_registro", "aprovacao", "votos_sim", "votos_nao", "votos_outros",
+    "descricao", "id_proposicao", "titulo_proposicao", "ementa_proposicao",
+)
+
+
+def ids_votacoes_plenario(votacoes: list[dict]) -> set[str]:
+    return {str(v["id"]) for v in votacoes if v.get("siglaOrgao") == "PLEN" and v.get("id")}
+
+
+def linhas_votacoes(votacoes: list[dict], proposicoes: list[dict], ano: int) -> Iterator[tuple]:
+    # Uma votação pode tratar de mais de uma proposição; ficamos com a primeira do arquivo.
+    prop: dict[str, dict] = {}
+    for r in proposicoes:
+        prop.setdefault(str(r.get("idVotacao")), r.get("proposicao_") or {})
+    vistos = set()
+    for v in votacoes:
+        vid = str(v.get("id") or "")
+        if v.get("siglaOrgao") != "PLEN" or not vid or vid in vistos:
+            continue
+        vistos.add(vid)
+        p = prop.get(vid, {})
+        data = _texto(v.get("data"))
+        yield (
+            vid,
+            ano,
+            datetime.fromisoformat(data).date() if data else None,
+            _data_hora(v.get("dataHoraRegistro")),
+            _int(v.get("aprovacao")),
+            _int(v.get("votosSim")),
+            _int(v.get("votosNao")),
+            _int(v.get("votosOutros")),
+            _texto(v.get("descricao")),
+            _int(p.get("id")),
+            _texto(p.get("titulo")),
+            _texto(p.get("ementa")),
+        )
+
+
+COLUNAS_VOTOS = ("id_votacao", "ano_arquivo", "id_deputado", "sigla_partido", "voto")
+
+
+def linhas_votos(dados: list[dict], plenario: set[str], ano: int) -> Iterator[tuple]:
+    vistos = set()
+    for r in dados:
+        vid = str(r.get("idVotacao") or "")
+        dep = r.get("deputado_") or {}
+        id_dep = _int(dep.get("id"))
+        voto = _texto(r.get("voto"))
+        if vid not in plenario or id_dep is None or not voto or (vid, id_dep) in vistos:
+            continue
+        vistos.add((vid, id_dep))
+        yield (vid, ano, id_dep, _texto(dep.get("siglaPartido")), voto)
+
+
+COLUNAS_ORIENTACOES = ("id_votacao", "ano_arquivo", "sigla_bancada", "orientacao")
+
+
+def linhas_orientacoes(dados: list[dict], plenario: set[str], ano: int) -> Iterator[tuple]:
+    vistos = set()
+    for r in dados:
+        vid = str(r.get("idVotacao") or "")
+        bancada = _texto(r.get("siglaBancada"))
+        if vid not in plenario or not bancada or (vid, bancada) in vistos:
+            continue
+        vistos.add((vid, bancada))
+        yield (vid, ano, bancada, _texto(r.get("orientacao")))

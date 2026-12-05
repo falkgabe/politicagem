@@ -307,6 +307,54 @@ RESUMOS = (
         from proposicoes_resumo_deputado
         """,
     ),
+    (
+        "resumo_votos_partido",
+        """
+        insert into resumo_votos_partido (id_votacao, sigla_partido, sim, nao)
+        select id_votacao, sigla_partido, count(*) filter (where voto = 'Sim'), count(*) filter (where voto = 'Não')
+        from votacoes_votos
+        where sigla_partido is not null
+        group by id_votacao, sigla_partido
+        """,
+    ),
+    (
+        # "Votou com o partido": o voto (Sim ou Não) foi o mesmo da maioria dos OUTROS deputados do
+        # partido na votação. Só conta quando há pelo menos 2 colegas votando Sim ou Não e sem empate.
+        # "Votou com o governo": o voto foi igual à orientação do líder do governo (quando Sim ou Não).
+        "resumo_votacoes",
+        """
+        insert into resumo_votacoes (id_deputado, ano, votacoes_no_ano, votou, com_partido, comparaveis_partido,
+            com_governo, comparaveis_governo)
+        with nominais as (
+            select ano_arquivo as ano, count(distinct id_votacao) as total from votacoes_votos group by ano_arquivo
+        ),
+        votos as (
+            select v.id_deputado, v.ano_arquivo as ano, v.voto,
+                p.sim - (v.voto = 'Sim')::int as outros_sim,
+                p.nao - (v.voto = 'Não')::int as outros_nao,
+                og.orientacao as governo
+            from votacoes_votos v
+            left join resumo_votos_partido p on p.id_votacao = v.id_votacao and p.sigla_partido = v.sigla_partido
+            left join votacoes_orientacoes og on og.id_votacao = v.id_votacao and og.sigla_bancada = 'Governo'
+            where v.voto <> 'Artigo 17'
+        ),
+        marcados as (
+            select *,
+                voto in ('Sim', 'Não') and outros_sim + outros_nao >= 2 and outros_sim <> outros_nao as cmp_partido,
+                case when outros_sim > outros_nao then 'Sim' else 'Não' end as maioria,
+                voto in ('Sim', 'Não') and governo in ('Sim', 'Não') as cmp_governo
+            from votos
+        )
+        select m.id_deputado, m.ano, n.total, count(*),
+            count(*) filter (where cmp_partido and voto = maioria),
+            count(*) filter (where cmp_partido),
+            count(*) filter (where cmp_governo and voto = governo),
+            count(*) filter (where cmp_governo)
+        from marcados m
+        join nominais n on n.ano = m.ano
+        group by m.id_deputado, m.ano, n.total
+        """,
+    ),
 )
 
 

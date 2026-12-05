@@ -8,6 +8,7 @@ Exemplos:
     python -m politicagem_ingest presencas --anos 2023-2026
     python -m politicagem_ingest proposicoes --anos 2019-2026
     python -m politicagem_ingest patrimonio --anos 2018,2022
+    python -m politicagem_ingest votacoes --anos 2023-2026
     python -m politicagem_ingest resumos         # recalcula os resumos que o site lê
     python -m politicagem_ingest diario          # o que roda toda noite
 """
@@ -111,6 +112,27 @@ def cmd_proposicoes(con, anos: list[int]) -> None:
         print(f"proposições {ano}: {n_p} proposições, {n_a} autorias")
 
 
+def cmd_votacoes(con, anos: list[int]) -> None:
+    """Votações nominais do plenário: votos de cada deputado e orientação das bancadas."""
+    a = arquivos_anuais
+    for ano in anos:
+        with banco.execucao(con, f"votacoes_{ano}") as info:
+            votacoes = a.baixar("votacoes", ano)
+            plenario = a.ids_votacoes_plenario(votacoes)
+            n_v = banco.substituir_ano(con, "votacoes", ano, a.COLUNAS_VOTACOES,
+                                       a.linhas_votacoes(votacoes, a.baixar("votacoesProposicoes", ano), ano), chave="id")
+            del votacoes
+            n_o = banco.substituir_ano(con, "votacoes_orientacoes", ano, a.COLUNAS_ORIENTACOES,
+                                       a.linhas_orientacoes(a.baixar("votacoesOrientacoes", ano), plenario, ano))
+            n_d = banco.substituir_ano(con, "votacoes_votos", ano, a.COLUNAS_VOTOS,
+                                       a.linhas_votos(a.baixar("votacoesVotos", ano), plenario, ano))
+            info["linhas"] = n_v + n_o + n_d
+        print(f"votações {ano}: {n_v} do plenário, {n_d} votos, {n_o} orientações")
+    with con.cursor() as cur:
+        cur.execute("select pg_size_pretty(pg_database_size(current_database()))")
+        print("tamanho do banco:", cur.fetchone()[0])
+
+
 def cmd_patrimonio(con, anos: list[int]) -> None:
     """Bens declarados ao TSE pelos deputados em exercício, em cada eleição geral."""
     with con.cursor() as cur:
@@ -168,6 +190,8 @@ def main() -> None:
         c.add_argument("--anos", default=None, help="ex.: 2023-2026 (padrão: ano passado e atual)")
     t = sub.add_parser("patrimonio", help="bens declarados ao TSE pelos deputados em exercício")
     t.add_argument("--anos", default=None, help="eleições gerais, ex.: 2018,2022 (padrão: 2006 a 2026)")
+    v = sub.add_parser("votacoes", help="votações nominais do plenário")
+    v.add_argument("--anos", default=None, help="ex.: 2023-2026 (padrão: ano passado e atual)")
     sub.add_parser("resumos", help="recalcula os resumos que o site lê")
     sub.add_parser("diario", help="tudo o que roda toda noite")
     args = p.parse_args()
@@ -191,6 +215,8 @@ def main() -> None:
             cmd_presencas(con, _anos(args.anos) if args.anos else recentes)
         elif args.comando == "proposicoes":
             cmd_proposicoes(con, _anos(args.anos) if args.anos else recentes)
+        elif args.comando == "votacoes":
+            cmd_votacoes(con, _anos(args.anos) if args.anos else recentes)
         elif args.comando == "resumos":
             cmd_resumos(con)
         elif args.comando == "patrimonio":
@@ -203,6 +229,7 @@ def main() -> None:
             cmd_presencas(con, recentes)
             cmd_proposicoes(con, list(range(INICIO_LEGISLATURA_ATUAL, ano_atual + 1)))
             cmd_perfis(con)
+            cmd_votacoes(con, recentes)
             cmd_resumos(con)
             # Aos domingos, atualiza os bens da eleição geral mais recente (o TSE ainda corrige os arquivos).
             if datetime.now(timezone.utc).weekday() == 6:
