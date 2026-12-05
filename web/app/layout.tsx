@@ -11,7 +11,7 @@ const texto = Inter({ subsets: ["latin"], variable: "--fonte-texto", display: "s
 const titulo = Source_Serif_4({ subsets: ["latin"], variable: "--fonte-titulo", weight: ["600", "700"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Politicagem: conheça os deputados federais", template: "%s · Politicagem" },
+  title: { default: "Brasilidados: conheça os deputados federais", template: "%s · Brasilidados" },
   description:
     "Presença, projetos e gastos de cada deputado federal, comparados com a média. Dados abertos da Câmara, gratuito e apartidário.",
 };
@@ -25,7 +25,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
       <body>
         <header className="topo">
           <div className="recipiente">
-            <Link href="/" className="marca">Politicagem</Link>
+            <Link href="/" className="marca">Brasilidados</Link>
             <nav aria-label="Principal">
               <Link href="/">Deputados</Link>
               <Link href="/sobre">Como ler</Link>
@@ -47,7 +47,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
               {atualizado && ` Dados atualizados em ${formatarData(atualizado)}.`}
             </p>
             <p>
-              O Politicagem é gratuito, não tem partido e não dá notas a ninguém: mostra os números e explica o que
+              O Brasilidados é gratuito, não tem partido e não dá notas a ninguém: mostra os números e explica o que
               cada um significa. O código é aberto em{" "}
               <a href="https://github.com/falkgabe/politicagem">github.com/falkgabe/politicagem</a>.
             </p>
