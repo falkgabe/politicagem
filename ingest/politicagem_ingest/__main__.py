@@ -184,7 +184,10 @@ def cmd_instagram(con, modo: str, id_deputado: int | None) -> None:
     import os
 
     site = os.environ.get("SITE_URL", "").strip() or "https://politicagem-iota.vercel.app"
-    slides = tuple(int(n) for n in os.environ.get("INSTAGRAM_SLIDES", "1,2,3,4,5,6").split(",") if n.strip())
+    # No GitHub, uma variável não definida chega como texto vazio: nesse caso, usa os 6 slides.
+    slides = tuple(int(n) for n in (os.environ.get("INSTAGRAM_SLIDES", "").strip() or "1,2,3,4,5,6").split(",") if n.strip())
+    if not slides:
+        raise SystemExit("INSTAGRAM_SLIDES não tem nenhum slide válido (ex.: 1,2,5,6).")
     # Garante as tabelas do robô sem esperar a ingestão diária (que pode estar na fila).
     banco.migrar(con)
     ciclo, posicao, proximo = instagram.proximo_da_fila(con)
