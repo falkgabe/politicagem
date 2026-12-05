@@ -16,7 +16,7 @@ Plataforma aberta, gratuita e apartidária para consultar deputados federais e v
 | --- | --- | --- |
 | Cadastro de todos os deputados da história | arquivo `deputados.json` | diária |
 | Quem está em exercício hoje, com partido e UF | API `/deputados` | diária (uma foto por dia) |
-| Despesas da cota parlamentar (CEAP), desde 2008 | arquivos `Ano-{ano}.csv.zip` | diária (ano passado e atual) |
+| Despesas da cota parlamentar (CEAP), desde 2008 | arquivos `Ano-{ano}.csv.zip`; passagens SIGEPA a partir de 2025 pela API (`/deputados/{id}/despesas`), porque saíram do arquivo em ago/2025 | diária (ano passado e atual) |
 | Perfil (escolaridade, e-mail e telefone do gabinete, site, redes sociais) | API `/deputados/{id}` | diária, para quem está em exercício |
 | Trajetória (posses, afastamentos, trocas de partido) e outros cargos eletivos | API `/historico`, `/mandatosExternos` | diária |
 | Profissões e ocupações declaradas | API `/profissoes`, `/ocupacoes` | diária |

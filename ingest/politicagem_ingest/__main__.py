@@ -51,13 +51,44 @@ def cmd_deputados(con) -> None:
     print(f"deputados em exercício hoje: {info['linhas']}")
 
 
+def _sigepa_da_api(ano: int, linhas_csv: list[tuple]) -> list[tuple]:
+    """Busca na API as passagens SIGEPA de cada deputado que aparece no arquivo do ano."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    col = {c: i for i, c in enumerate(despesas.COLUNAS)}
+    fichas: dict[int, dict] = {}
+    for l in linhas_csv:
+        if l[col["id_deputado"]] is not None:
+            fichas[l[col["id_deputado"]]] = {
+                c: l[col[c]] for c in ("nome_parlamentar", "sigla_uf", "sigla_partido", "id_legislatura")
+            }
+
+    def um(id_dep: int) -> list[tuple]:
+        itens, pagina = [], 1
+        while True:
+            url = f"{fontes.API}/deputados/{id_dep}/despesas?ano={ano}&itens=100&pagina={pagina}"
+            dados = fontes.baixar_json(url)["dados"]
+            itens += dados
+            if len(dados) < 100:
+                break
+            pagina += 1
+        return list(despesas.linhas_sigepa_api(itens, ano, id_dep, fichas[id_dep]))
+
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        return [l for parte in ex.map(um, sorted(fichas)) for l in parte]
+
+
 def cmd_despesas(con, anos: list[int]) -> None:
     for ano in anos:
         with banco.execucao(con, f"despesas_{ano}") as info:
             csv_bytes = fontes.ler_zip_unico(fontes.baixar(fontes.url_despesas(ano), timeout=300))
-            info["linhas"] = banco.substituir_despesas_do_ano(
-                con, ano, despesas.linhas(csv_bytes, ano), despesas.COLUNAS
-            )
+            sigepa_da_api = ano >= despesas.PRIMEIRO_ANO_SIGEPA_DA_API
+            linhas = list(despesas.linhas(csv_bytes, ano, sem_sigepa=sigepa_da_api))
+            if sigepa_da_api:
+                extras = _sigepa_da_api(ano, linhas)
+                print(f"despesas {ano}: {len(extras)} passagens SIGEPA vindas da API")
+                linhas += extras
+            info["linhas"] = banco.substituir_despesas_do_ano(con, ano, linhas, despesas.COLUNAS)
         print(f"despesas {ano}: {info['linhas']} linhas")
 
 

@@ -9,7 +9,7 @@ on:
       comando:
         description: "O que rodar"
         type: choice
-        options: [diario, deputados, despesas, presencas, proposicoes, perfis, patrimonio, votacoes, resumos, migrar, diagnostico]
+        options: [diario, deputados, despesas, presencas, proposicoes, perfis, patrimonio, votacoes, resumos, migrar]
         default: diario
       anos:
         description: "Para despesas, presencas, proposicoes, patrimonio e votacoes: anos, ex. 2008-2026 (vazio = padrão de cada comando)"
@@ -34,13 +34,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -e .
-      - name: Diagnóstico (só leitura, sem segredos)
-        if: ${{ inputs.comando == 'diagnostico' }}
-        env:
-          ANOS: ${{ inputs.anos }}
-        run: for a in "2025" "2026"; do python scripts/diagnostico_sigepa.py $a 220645 204554 160976 74847 220593; done
       - name: Rodar ingestão
-        if: ${{ inputs.comando != 'diagnostico' }}
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           COMANDO: ${{ inputs.comando || 'diario' }}
