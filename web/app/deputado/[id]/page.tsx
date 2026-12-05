@@ -134,7 +134,21 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
   const mediaMensalEstado =
     mesmoEstadoAnoGastos.reduce((s, n) => s + n.gastos_ano, 0) / nGrupo / mesesNoAno;
   const totalAno = porMes.reduce((s, v) => s + v, 0);
-  const escala = Math.max(...porMes, ...mediaPorMes, 1);
+  // Escala com linhas de referência "redondas" (ex.: R$ 20 mil, 40 mil, 60 mil).
+  const maiorMes = Math.max(...porMes, ...mediaPorMes, 1);
+  const passoGrade = (() => {
+    const bruto = maiorMes / 3;
+    const potencia = 10 ** Math.floor(Math.log10(bruto));
+    return [1, 2, 2.5, 5, 10].map((m) => m * potencia).find((p) => p >= bruto) ?? bruto;
+  })();
+  const linhasGrade = [1, 2, 3, 4].map((k) => k * passoGrade).filter((v, k) => k === 0 || v < maiorMes * 1.25);
+  const escala = Math.max(linhasGrade[linhasGrade.length - 1], maiorMes);
+  const mesesComparaveis = porMes
+    .map((v, i) => ({ v, m: mediaPorMes[i], i }))
+    .filter((x) => x.m > 0 && x.i < mesesNoAno);
+  const mesesAcima = mesesComparaveis.filter((x) => x.v > x.m * 1.1).length;
+  const mesesAbaixo = mesesComparaveis.filter((x) => x.v < x.m * 0.9).length;
+  const temIncompleto = anoGastos === ano && ultimoMes > 0;
 
   // Categorias, com a média do estado.
   const somaEstado = new Map<string, number>();
@@ -304,31 +318,49 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
             Média dos deputados de {nomeUfDep}: <strong style={{ color: "var(--media-texto)" }}>{formatarReaisCurto(mediaMensalEstado)} por mês</strong>.
             {anoGastos === ano && " O ano ainda não acabou, e os últimos meses costumam estar incompletos."}
           </p>
+          {mesesComparaveis.length > 0 && (
+            <p className="resumo-meses">
+              Gastou <strong className="texto-ruim">mais que a média</strong> em {mesesAcima} de {mesesComparaveis.length} meses
+              {mesesAbaixo > 0 && <> e <strong className="texto-bom">menos</strong> em {mesesAbaixo}</>}.
+              {mesesComparaveis.length - mesesAcima - mesesAbaixo > 0 && ` Nos outros, ficou perto da média (até 10% de diferença).`}
+            </p>
+          )}
           <div className="legenda">
             <span className="chave"><span className="barra-mini" /> {d.nome}</span>
-            <span className="chave"><span className="barra-mini acima" /> mês acima da média</span>
-            <span className="chave"><span className="media-mini deitada" /> média de {d.sigla_uf} no mês</span>
+            <span className="chave"><span className="barra-mini acima" /> {d.nome.split(" ")[0]}, mês acima da média</span>
+            <span className="chave"><span className="barra-mini media" /> média de {d.sigla_uf}</span>
+            {temIncompleto && <span className="chave"><span className="barra-mini incompleta" /> mês ainda incompleto</span>}
           </div>
-          <p className="explica">Toque ou passe o mouse num mês para ver os valores.</p>
-          <div className="grafico" role="img" aria-label={`Gastos por mês em ${anoGastos}. ${porMes.map((v, i) => `${MESES_CURTOS[i]}: ${formatarReaisCurto(v)}, média ${d.sigla_uf} ${formatarReaisCurto(mediaPorMes[i])}`).join("; ")}.`}>
-            {porMes.map((v, i) => (
-              <span key={i} className="coluna" tabIndex={0}>
-                <span
-                  className={`barra${anoGastos === ano && i + 1 >= ultimoMes - 1 ? " incompleta" : ""}${mediaPorMes[i] > 0 && v > mediaPorMes[i] * 1.1 ? " acima" : ""}`}
-                  style={{ height: `${(Math.max(v, 0) / escala) * 100}%` }}
-                />
-                {mediaPorMes[i] > 0 && <span className="marca-mes" style={{ bottom: `${(mediaPorMes[i] / escala) * 100}%` }} />}
-                <span className={`dica${i >= 8 ? " dica-esquerda" : ""}`} aria-hidden="true">
-                  <strong>{MESES_LONGOS[i]}</strong>
-                  <span>{d.nome}: {formatarReaisCurto(v)}</span>
-                  <span className="dica-media">Média {d.sigla_uf}: {formatarReaisCurto(mediaPorMes[i])}</span>
+          <div className="grafico-area">
+            <div className="grade" aria-hidden="true">
+              {linhasGrade.map((v) => (
+                <span key={v} style={{ bottom: `${(v / escala) * 100}%` }}><em>{formatarReaisCurto(v)}</em></span>
+              ))}
+            </div>
+            <div className="grafico" role="img" aria-label={`Gastos por mês em ${anoGastos}. ${porMes.map((v, i) => `${MESES_CURTOS[i]}: ${formatarReaisCurto(v)}, média ${d.sigla_uf} ${formatarReaisCurto(mediaPorMes[i])}`).join("; ")}.`}>
+              {porMes.map((v, i) => (
+                <span key={i} className="coluna" tabIndex={0}>
+                  <span
+                    className={`barra${anoGastos === ano && i + 1 >= ultimoMes - 1 ? " incompleta" : ""}${mediaPorMes[i] > 0 && v > mediaPorMes[i] * 1.1 ? " acima" : ""}`}
+                    style={{ height: `${(Math.max(v, 0) / escala) * 100}%` }}
+                  />
+                  <span className="barra-media" style={{ height: `${(Math.max(mediaPorMes[i], 0) / escala) * 100}%` }} />
+                  <span className={`dica${i >= 8 ? " dica-esquerda" : ""}`} aria-hidden="true">
+                    <strong>{MESES_LONGOS[i]}</strong>
+                    <span>{d.nome}: {formatarReaisCurto(v)}</span>
+                    <span className="dica-media">Média {d.sigla_uf}: {formatarReaisCurto(mediaPorMes[i])}</span>
+                    {mediaPorMes[i] > 0 && v > 0 && (
+                      <span>{v >= mediaPorMes[i] ? `${formatarReaisCurto(v - mediaPorMes[i])} a mais` : `${formatarReaisCurto(mediaPorMes[i] - v)} a menos`}</span>
+                    )}
+                  </span>
                 </span>
-              </span>
-            ))}
+              ))}
+            </div>
           </div>
           <div className="meses" aria-hidden="true">
             {MESES_CURTOS.map((m) => (<span key={m}>{m}</span>))}
           </div>
+          <p className="explica">Toque ou passe o mouse num mês para ver os valores.</p>
           {principais.length > 0 && (
             <>
               <h3 style={{ fontSize: 19, marginTop: 16 }}>Onde mais gastou em {anoGastos}</h3>

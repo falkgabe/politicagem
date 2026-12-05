@@ -158,6 +158,11 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
 .legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--tinta-3); }
 .chave .barra-mini.acima { background: var(--ruim); }
 .chave .barra-mini { width: 10px; height: 12px; background: var(--destaque); display: inline-block; border-radius: 1px; }
+.chave .barra-mini.media { background: #e8c9b2; }
+.chave .barra-mini.incompleta { background: repeating-linear-gradient(45deg, var(--destaque), var(--destaque) 2px, #8e96c9 2px, #8e96c9 4px); }
+.resumo-meses { font-size: 16px; margin: 4px 0 10px; }
+.texto-ruim { color: var(--ruim); }
+.texto-bom { color: var(--bom); }
 .chave .dia-mini { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
 .dia-mini.presente, .dia.presente { background: var(--destaque); }
 .dia-mini.falta, .dia.falta { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ruim); }
@@ -176,19 +181,26 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
 .anos a { flex: 1 0 64px; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid #c9c9c1; border-radius: var(--raio); color: var(--tinta); text-decoration: none; font-weight: 600; background: var(--branco); }
 .anos a[aria-current="page"] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
 
-.grafico { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; height: 190px; border-bottom: 1px solid #a9a9a2; }
-.grafico .coluna { position: relative; height: 100%; display: flex; align-items: flex-end; outline: none; cursor: default; }
-.grafico .barra { width: 100%; background: var(--destaque); border-radius: 2px 2px 0 0; min-height: 1px; }
+/* Gráfico mensal: em cada mês, a barra do deputado ao lado da barra da média do estado. */
+.grafico-area { position: relative; padding-left: 60px; margin-top: 8px; }
+.grade { position: absolute; left: 0; right: 0; top: 0; height: 190px; pointer-events: none; }
+.grade span { position: absolute; left: 60px; right: 0; border-top: 1px dashed var(--linha-2); }
+.grade em { position: absolute; left: -60px; top: -8px; width: 54px; white-space: nowrap; text-align: right; font-style: normal; font-size: 11px; color: var(--tinta-3); }
+.grafico { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; align-items: end; height: 190px; border-bottom: 1px solid #a9a9a2; }
+.grafico .coluna { position: relative; height: 100%; display: flex; align-items: flex-end; gap: 1px; outline: none; cursor: default; }
+.grafico .barra, .grafico .barra-media { flex: 1 1 0; min-width: 0; border-radius: 2px 2px 0 0; min-height: 1px; }
+.grafico .barra { background: var(--destaque); }
 .grafico .barra.acima { background: var(--ruim); }
 .grafico .barra.incompleta { background: repeating-linear-gradient(45deg, var(--destaque), var(--destaque) 3px, #8e96c9 3px, #8e96c9 6px); }
-.grafico .marca-mes { position: absolute; left: -2px; right: -2px; height: 3px; margin-bottom: -1.5px; background: var(--media); border-radius: 1px; box-shadow: 0 0 0 1px var(--papel); }
+.grafico .barra.incompleta.acima { background: repeating-linear-gradient(45deg, var(--ruim), var(--ruim) 3px, #e0a29d 3px, #e0a29d 6px); }
+.grafico .barra-media { background: #e8c9b2; }
 .grafico .dica { display: none; position: absolute; z-index: 3; bottom: calc(100% + 6px); left: 0; white-space: nowrap; padding: 8px 10px; border-radius: var(--raio); background: var(--tinta); color: #fff; font-size: 12px; line-height: 1.4; flex-direction: column; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
 .grafico .dica-esquerda { left: auto; right: 0; }
 .grafico .dica strong { text-transform: capitalize; }
 .grafico .dica-media { color: #f3b48d; }
 .grafico .coluna:hover .dica, .grafico .coluna:focus .dica, .grafico .coluna:focus-visible .dica { display: flex; }
-.grafico .coluna:hover .barra, .grafico .coluna:focus .barra { filter: brightness(1.2); }
-.meses { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; font-size: 11px; color: var(--tinta-3); text-align: center; }
+.grafico .coluna:hover, .grafico .coluna:focus { background: rgba(0, 0, 0, .04); }
+.meses { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; padding-left: 60px; margin-top: 4px; font-size: 11px; color: var(--tinta-3); text-align: center; }
 
 .categoria { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-top: 1px solid var(--linha-2); }
 .categoria .topo-cat { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
