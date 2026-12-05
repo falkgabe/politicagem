@@ -38,7 +38,7 @@ jobs:
         if: ${{ inputs.comando == 'diagnostico' }}
         env:
           ANOS: ${{ inputs.anos }}
-        run: python scripts/$ANOS
+        run: for a in "2025" "2026"; do python scripts/diagnostico_sigepa.py $a 220645 204554 160976 74847 220593; done
       - name: Rodar ingestão
         if: ${{ inputs.comando != 'diagnostico' }}
         env:
