@@ -33,6 +33,13 @@ export default function Sobre() {
         máximo muda de estado para estado, por isso comparamos cada deputado com a média dos deputados do mesmo
         estado. A Câmara publica os recibos com atraso, então os últimos meses costumam aparecer incompletos.
       </p>
+      <p>
+        Usamos o arquivo anual de despesas da Câmara, com dois acertos. As passagens aéreas compradas pela própria
+        Câmara (sistema SIGEPA) deixaram de aparecer nesse arquivo em agosto de 2025; a partir de 2025 nós as buscamos
+        na API de dados abertos da Câmara, que traz os mesmos valores. E o arquivo traz o complemento do
+        auxílio-moradia e as passagens de missão oficial com sinal negativo, embora sejam gastos da cota: contamos
+        esses valores como gasto. Passagens canceladas continuam entrando como crédito (valor negativo).
+      </p>
 
       <h2>Presença mês a mês</h2>
       <p>

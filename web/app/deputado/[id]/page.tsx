@@ -169,6 +169,9 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
   for (const c of categoriasEstado) somaEstado.set(c.tipo_despesa, (somaEstado.get(c.tipo_despesa) ?? 0) + c.total);
   const nEstado = Math.max(mesmoEstadoAnoGastos.length, 1);
   const principais = [...categorias].sort((a, b) => b.total - a.total).slice(0, 6);
+  // O que fica fora das 6 maiores, para a lista fechar com o total do ano.
+  const outrasCategorias = categorias.length - principais.length;
+  const totalOutras = categorias.reduce((s, c) => s + c.total, 0) - principais.reduce((s, c) => s + c.total, 0);
   const escalaCat = Math.max(
     ...principais.map((c) => Math.max(c.total, (somaEstado.get(c.tipo_despesa) ?? 0) / nEstado)),
     1,
@@ -554,6 +557,12 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
                   );
                 })}
               </div>
+              {outrasCategorias > 0 && Math.abs(totalOutras) >= 1 && (
+                <p className="explica">
+                  {outrasCategorias === 1 ? "Outro tipo de despesa soma" : `Outros ${outrasCategorias} tipos de despesa somam`}{" "}
+                  {formatarReaisCurto(totalOutras)}.
+                </p>
+              )}
             </>
           )}
         </section>
