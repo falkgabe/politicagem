@@ -365,6 +365,11 @@ def atualizar_resumos(con: psycopg.Connection) -> dict[str, int]:
     """Recalcula as tabelas de resumo que o site lê. Tudo numa transação: o site nunca vê tabela vazia."""
     contagens = {}
     with con.cursor() as cur:
+        # Com o banco maior (votos, despesas recarregadas), o recálculo passa do limite padrão de
+        # tempo por comando do Supabase. Vale só para esta transação.
+        cur.execute("set local statement_timeout = '30min'")
+        # Estatísticas atualizadas depois das recargas, para o banco escolher bons planos de consulta.
+        cur.execute("analyze despesas")
         for tabela, consulta in RESUMOS:
             cur.execute(f"delete from {tabela}")
             cur.execute(consulta)
