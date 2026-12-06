@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Source_Serif_4 } from "next/font/google";
+import { Roboto } from "next/font/google";
 import Link from "next/link";
 
 import { ultimaAtualizacao, usandoExemplo } from "@/lib/dados";
@@ -7,8 +7,8 @@ import { formatarData } from "@/lib/formato";
 
 import "./globals.css";
 
-const texto = Inter({ subsets: ["latin"], variable: "--fonte-texto", display: "swap" });
-const titulo = Source_Serif_4({ subsets: ["latin"], variable: "--fonte-titulo", weight: ["600", "700"], display: "swap" });
+// Mesma fonte dos posts do Instagram: Roboto, com o peso 900 nos títulos e na marca.
+const roboto = Roboto({ subsets: ["latin"], variable: "--fonte-texto", weight: ["400", "500", "700", "900"], display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Brasilidados: conheça os deputados federais", template: "%s · Brasilidados" },
@@ -16,16 +16,19 @@ export const metadata: Metadata = {
     "Presença, projetos e gastos de cada deputado federal, comparados com a média. Dados abertos da Câmara, gratuito e apartidário.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#fafaf7" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f7f7f4" };
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const atualizado = await ultimaAtualizacao();
   return (
-    <html lang="pt-BR" className={`${texto.variable} ${titulo.variable}`}>
+    <html lang="pt-BR" className={roboto.variable}>
       <body>
         <header className="topo">
+          <div className="faixa-marca" aria-hidden="true"><i /><i /><i /></div>
           <div className="recipiente">
-            <Link href="/" className="marca">Brasilidados</Link>
+            <Link href="/" className="marca" aria-label="Brasilidados, página inicial">
+              <span className="marca-verde">brasili</span><span className="marca-azul">dados</span>
+            </Link>
             <nav aria-label="Principal">
               <Link href="/">Deputados</Link>
               <Link href="/sobre">Como ler</Link>
@@ -41,7 +44,11 @@ export default async function Layout({ children }: { children: React.ReactNode }
         )}
         <main className="recipiente">{children}</main>
         <footer className="rodape">
+          <div className="faixa-marca" aria-hidden="true"><i /><i /><i /></div>
           <div className="recipiente">
+            <p className="marca marca-rodape" aria-hidden="true">
+              <span className="marca-verde">brasili</span><span className="marca-azul">dados</span>
+            </p>
             <p>
               Fonte: <a href="https://dadosabertos.camara.leg.br">Dados Abertos da Câmara dos Deputados</a>.
               {atualizado && ` Dados atualizados em ${formatarData(atualizado)}.`}

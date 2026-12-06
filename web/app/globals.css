@@ -1,15 +1,21 @@
 :root {
   color-scheme: light;
-  --papel: #fafaf7;
+  /* Marca Brasilidados (as mesmas cores dos posts do Instagram).
+     O verde e o amarelo da bandeira ficam só na marca e na faixa; o azul é a cor de destaque do site. */
+  --marca-verde: #009c3b;
+  --marca-amarelo: #ffdf00;
+  --marca-azul: #002776;
+  --papel: #f7f7f4;
   --branco: #ffffff;
-  --tinta: #1a1a1a;
-  --tinta-2: #3a3a36;
-  --tinta-3: #5c5c57;
-  --linha: #dadad3;
-  --linha-2: #e6e6e0;
-  --cinza-foto: #e4e4de;
-  --destaque: #2e3a8c;
-  --destaque-escuro: #1c2563;
+  --tinta: #14213d;
+  --tinta-2: #3d4657;
+  --tinta-3: #5a6372;
+  --linha: #dcdfe4;
+  --linha-2: #e8eaee;
+  --cinza-foto: #dde1e7;
+  --destaque: #002776;
+  --destaque-escuro: #001a52;
+  --fonte-titulo: var(--fonte-texto);
   --media: #b4511a;
   --media-texto: #8e3f12;
   --norte: #1f6f66;
@@ -17,15 +23,16 @@
   --centro-oeste: #7a6118;
   --sudeste: #3f4aa6;
   --sul: #7e3a70;
-  --raio: 6px;
-  /* Leitura da comparação: verde = a favor do eleitor (mais presença, menos gasto), vermelho = contra. */
-  --bom: #2c6e49;
-  --bom-fundo: #e3f0e7;
-  --ruim: #b3261e;
-  --media-barra: #c9c9c1;
-  --ruim-fundo: #f9e3e1;
-  --neutro: #55554f;
-  --neutro-fundo: #ececE6;
+  --raio: 10px;
+  /* Leitura da comparação: verde = a favor do eleitor (mais presença, menos gasto), vermelho = contra.
+     Tons um pouco mais escuros que os do Instagram para o texto pequeno continuar legível. */
+  --bom: #1e7a3c;
+  --bom-fundo: #e2f2e7;
+  --ruim: #c0392b;
+  --media-barra: #a0a7b4;
+  --ruim-fundo: #fae4e1;
+  --neutro: #5a6372;
+  --neutro-fundo: #e8eaee;
 }
 
 * { box-sizing: border-box; }
@@ -41,25 +48,36 @@ body {
 a { color: var(--destaque); }
 a:hover { color: var(--destaque-escuro); }
 :focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
-h1, h2, h3 { font-family: var(--fonte-titulo), Georgia, serif; line-height: 1.15; margin: 0; }
+h1, h2, h3 { font-family: var(--fonte-titulo), system-ui, sans-serif; font-weight: 900; letter-spacing: -0.02em; line-height: 1.1; margin: 0; color: var(--marca-azul); }
 img { max-width: 100%; }
 
 .recipiente { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 16px; }
 
 /* Cabeçalho e rodapé */
 .topo { position: sticky; top: 0; z-index: 10; background: var(--papel); border-bottom: 1px solid var(--linha); }
+/* Faixa verde, amarela e azul da marca, nas mesmas proporções dos posts (7:5:5). */
+.faixa-marca { display: flex; height: 4px; }
+.faixa-marca i { display: block; }
+.faixa-marca i:nth-child(1) { flex: 7 1 0; background: var(--marca-verde); }
+.faixa-marca i:nth-child(2) { flex: 5 1 0; background: var(--marca-amarelo); }
+.faixa-marca i:nth-child(3) { flex: 5 1 0; background: var(--marca-azul); }
 .topo .recipiente { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
-.marca { font-family: var(--fonte-titulo), Georgia, serif; font-weight: 700; font-size: 21px; color: var(--tinta); text-decoration: none; }
+.marca { font-family: var(--fonte-texto), system-ui, sans-serif; font-weight: 900; font-size: 24px; letter-spacing: -0.03em; line-height: 1; text-decoration: none; }
+.marca-verde { color: var(--marca-verde); }
+.marca-azul { color: var(--marca-azul); }
+a.marca:hover .marca-verde { color: var(--marca-verde); }
+.marca-rodape { font-size: 20px; margin: 0 0 12px !important; }
 .topo nav { display: flex; gap: 4px; }
 .topo nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--tinta-2); text-decoration: none; font-size: 15px; }
 .topo nav a:hover { color: var(--tinta); text-decoration: underline; }
 .aviso-exemplo { background: #fff4d6; border-bottom: 1px solid #e8d29a; color: #4d3b00; font-size: 14px; padding: 8px 0; }
-.rodape { margin-top: 56px; border-top: 1px solid var(--linha); padding: 24px 0 40px; font-size: 13px; color: var(--tinta-3); }
+.rodape { margin-top: 56px; padding: 0 0 40px; font-size: 13px; color: var(--tinta-3); }
 .rodape p { margin: 0 0 6px; max-width: 70ch; }
+.rodape .recipiente { padding-top: 24px; }
 
 /* Início */
 .chamada { padding: 32px 0 8px; display: flex; flex-direction: column; gap: 10px; max-width: 760px; }
-.chamada .sobretitulo { font-size: 13px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--destaque); margin: 0; }
+.chamada .sobretitulo { font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--destaque); margin: 0; }
 .chamada h1 { font-size: clamp(30px, 6vw, 48px); letter-spacing: -0.5px; }
 .chamada p { margin: 0; font-size: 18px; color: var(--tinta-2); }
 
@@ -68,7 +86,7 @@ img { max-width: 100%; }
 .busca .campo-nome { flex: 999 1 260px; }
 .busca .campo-filtro { flex: 1 1 140px; }
 .busca input, .busca select {
-  height: 48px; padding: 0 12px; border: 1px solid #c9c9c1; border-radius: var(--raio);
+  height: 48px; padding: 0 12px; border: 1px solid #c9ced6; border-radius: var(--raio);
   font: inherit; font-size: 16px; font-weight: 400; color: var(--tinta); background: var(--papel); width: 100%;
 }
 .contagem { margin: 0 0 12px; font-size: 14px; color: var(--tinta-3); }
@@ -81,7 +99,7 @@ img { max-width: 100%; }
 
 /* Ficha (a "carta" do deputado) */
 .ficha { display: flex; flex-direction: column; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; color: var(--tinta); text-decoration: none; transition: border-color .15s, box-shadow .15s; }
-a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18px rgba(20, 20, 20, .08); }
+a.ficha:hover { color: var(--tinta); border-color: #a0a7b4; box-shadow: 0 6px 18px rgba(20, 20, 20, .08); }
 .ficha .faixa { height: 4px; }
 .ficha .foto { aspect-ratio: 4 / 5; background: var(--cinza-foto); }
 .ficha .texto { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; }
@@ -100,7 +118,7 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
 .corpo-deputado { display: flex; flex-direction: column; gap: 40px; }
 @media (min-width: 960px) {
   .corpo-deputado { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 32px 48px; align-items: start; }
-  .corpo-deputado .coluna-lateral { position: sticky; top: 76px; }
+  .corpo-deputado .coluna-lateral { position: sticky; top: 80px; }
   .corpo-deputado .coluna-principal { display: flex; flex-direction: column; gap: 44px; }
 }
 .coluna-principal { display: flex; flex-direction: column; gap: 40px; }
@@ -113,14 +131,14 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
   .ficha-grande .cabeca { flex-direction: column; }
   .ficha-grande .foto { flex: none; width: 100%; height: auto; aspect-ratio: 4 / 5; }
 }
-.ficha-grande .sobretitulo { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--tinta-3); }
+.ficha-grande .sobretitulo { display: block; line-height: 1.4; font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--tinta-3); }
 .ficha-grande h1 { font-size: 26px; margin: 4px 0; }
 .ficha-grande .meta { font-size: 14px; color: var(--tinta-2); }
 .ficha-grande .meta-2 { font-size: 13px; color: var(--tinta-3); }
 .acoes { display: flex; gap: 8px; padding: 0 16px 16px; flex-wrap: wrap; }
-.botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--raio); background: var(--tinta); color: #fff; text-decoration: none; font-weight: 600; font-size: 15px; flex: 1 1 auto; }
-.botao:hover { color: #fff; background: #333; }
-.botao-icone { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--raio); border: 1px solid #c9c9c1; color: var(--tinta); background: var(--branco); }
+.botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--raio); background: var(--destaque); color: #fff; text-decoration: none; font-weight: 700; font-size: 15px; flex: 1 1 auto; }
+.botao:hover { color: #fff; background: var(--destaque-escuro); }
+.botao-icone { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--raio); border: 1px solid #c9ced6; color: var(--tinta); background: var(--branco); }
 .botao-icone:hover { color: var(--tinta); border-color: var(--tinta-3); }
 .contato { padding: 12px 16px 16px; border-top: 1px solid var(--linha-2); font-size: 13px; color: var(--tinta-3); }
 .contato p { margin: 0 0 2px; }
@@ -135,7 +153,7 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
 .indicador.tom-ruim { border-left-color: var(--ruim); }
 .indicador .indicador-titulo { font-size: 20px; color: var(--tinta); }
 .indicador .numero { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-.indicador .valor { font-family: var(--fonte-titulo), Georgia, serif; font-size: 38px; font-weight: 700; line-height: 1.05; }
+.indicador .valor { font-family: var(--fonte-titulo), system-ui, sans-serif; font-size: 40px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.05; }
 .indicador .complemento { font-size: 15px; color: var(--tinta-3); }
 .par-barras { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 .par-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nome valor" "trilha trilha"; gap: 3px 10px; align-items: baseline; }
@@ -146,7 +164,7 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
 .par-barra.deputado { background: var(--tinta-2); }
 .tom-bom .par-barra.deputado { background: var(--bom); }
 .tom-ruim .par-barra.deputado { background: var(--ruim); }
-.par-barra.media { background: #a9a9a2; }
+.par-barra.media { background: #a0a7b4; }
 .indicador-maior { margin: 2px 0 0; font-size: 13px; color: var(--tinta-3); }
 .indicador .leitura { margin: 0; }
 
@@ -158,7 +176,7 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
 .gasto-barra { display: block; height: 18px; border-radius: 0 3px 3px 0; background: var(--tinta-2); min-width: 2px; }
 .gasto-mes.acima .gasto-barra { background: var(--ruim); }
 .gasto-mes.abaixo .gasto-barra { background: var(--bom); }
-.gasto-mes.incompleto .gasto-barra { background: repeating-linear-gradient(45deg, #a9a9a2 0 3px, #e6e6e0 3px 6px); }
+.gasto-mes.incompleto .gasto-barra { background: repeating-linear-gradient(45deg, #a0a7b4 0 3px, #e2e4e8 3px 6px); }
 .gasto-linha-media { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--tinta); }
 .gasto-valor { font-size: 14px; font-weight: 600; text-align: right; white-space: nowrap; }
 .gasto-mes.acima .gasto-valor { color: var(--ruim); }
@@ -204,20 +222,20 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
 @media (min-width: 600px) { .presenca-meses .dia { width: 18px; height: 9px; } .presenca-meses .nome-mes, .presenca-meses .conta { font-size: 12px; } }
 
 /* Abas da página do deputado: ficam presas logo abaixo do topo ao rolar. No celular, rolam para o lado. */
-.abas { position: sticky; top: 57px; z-index: 5; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: -12px -16px 0; padding: 8px 16px; background: var(--papel); border-bottom: 1px solid var(--linha); }
+.abas { position: sticky; top: 61px; z-index: 5; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: -12px -16px 0; padding: 8px 16px; background: var(--papel); border-bottom: 1px solid var(--linha); }
 .abas::-webkit-scrollbar { display: none; }
 .abas a { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; color: var(--tinta-2); text-decoration: none; font-weight: 600; font-size: 15px; }
 .abas a:hover { background: var(--linha-2); color: var(--tinta); }
-.abas a[aria-current="page"] { background: var(--tinta); color: #fff; }
+.abas a[aria-current="page"] { background: var(--destaque); color: #fff; }
 .anos { display: flex; gap: 6px; flex-wrap: wrap; }
-.anos a { flex: 1 0 64px; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid #c9c9c1; border-radius: var(--raio); color: var(--tinta); text-decoration: none; font-weight: 600; background: var(--branco); }
-.anos a[aria-current="page"] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.anos a { flex: 1 0 64px; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid #c9ced6; border-radius: var(--raio); color: var(--tinta); text-decoration: none; font-weight: 600; background: var(--branco); }
+.anos a[aria-current="page"] { background: var(--destaque); border-color: var(--destaque); color: #fff; }
 
 
 .categoria { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-top: 1px solid var(--linha-2); }
 .categoria .topo-cat { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .categoria .nome-cat { font-size: 15px; flex: 1 1 100%; }
-.categoria .valor-cat { font-family: var(--fonte-titulo), Georgia, serif; font-size: 24px; font-weight: 700; line-height: 1.1; }
+.categoria .valor-cat { font-family: var(--fonte-titulo), system-ui, sans-serif; font-size: 24px; font-weight: 700; line-height: 1.1; }
 .categoria .selo { margin-left: 2px; }
 .categoria .barra-cat { position: relative; height: 14px; background: var(--linha-2); border-radius: 3px; }
 .categoria .barra-cat .preenchido { height: 100%; background: var(--destaque); border-radius: 3px 0 0 3px; }
@@ -231,13 +249,13 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
 .funil { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-width: 560px; }
 .funil li { display: flex; flex-direction: column; gap: 3px; }
 .funil .etapa-texto { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; font-size: 14px; }
-.funil .etapa-texto strong { font-family: var(--fonte-titulo), Georgia, serif; font-size: 19px; white-space: nowrap; }
+.funil .etapa-texto strong { font-family: var(--fonte-titulo), system-ui, sans-serif; font-size: 19px; white-space: nowrap; }
 /* No celular, cargo e partido descem para a linha de baixo em vez de quebrar o valor. */
 @media (max-width: 560px) { .funil.evolucao .porcento { flex-basis: 100%; } }
 .funil .porcento { font-size: 13px; color: var(--tinta-3); }
 /* Barras alinhadas à esquerda: a borda esquerda fica reta e o funil "afina" para a direita. */
 .funil .etapa-barra { display: flex; justify-content: flex-start; height: 12px; }
-.funil .etapa-barra span { display: block; height: 100%; background: #8e96c9; border-radius: 2px; }
+.funil .etapa-barra span { display: block; height: 100%; background: #8b9ac2; border-radius: 2px; }
 .funil li:first-child .etapa-barra span { background: var(--destaque); }
 .funil li.destaque .etapa-barra span { background: var(--bom); }
 .nota-contexto { color: var(--tinta-3); font-size: 13px; }
@@ -248,9 +266,9 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
 .linha-do-tempo .trilha { display: flex; flex-direction: column; align-items: center; }
 .linha-do-tempo .bolinha { width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: var(--destaque); }
 .linha-do-tempo .bolinha.mudanca { background: var(--media); }
-.linha-do-tempo .bolinha.pausa { background: #8a8a84; }
+.linha-do-tempo .bolinha.pausa { background: #8a92a0; }
 .linha-do-tempo .bolinha.fora { background: var(--norte); }
-.linha-do-tempo .fio { flex: 1; width: 1px; min-height: 20px; background: #c9c9c1; }
+.linha-do-tempo .fio { flex: 1; width: 1px; min-height: 20px; background: #c9ced6; }
 .linha-do-tempo .evento { padding-bottom: 16px; }
 .linha-do-tempo .evento strong { font-size: 15px; display: block; }
 .linha-do-tempo .evento span { font-size: 14px; color: var(--tinta-2); }

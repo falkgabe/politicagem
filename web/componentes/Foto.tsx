@@ -12,8 +12,8 @@ export function Foto({ url, nome, className }: { url: string | null; nome: strin
         <img src={url} alt={`Foto oficial de ${nome}`} loading="lazy" onError={() => setFalhou(true)} />
       ) : (
         <svg viewBox="0 0 120 150" role="img" aria-label={`Sem foto de ${nome}`}>
-          <circle cx="60" cy="52" r="30" fill="#c9c9c1" />
-          <path d="M8 150c4-38 26-58 52-58s48 20 52 58z" fill="#c9c9c1" />
+          <circle cx="60" cy="52" r="30" fill="#c9ced6" />
+          <path d="M8 150c4-38 26-58 52-58s48 20 52 58z" fill="#c9ced6" />
         </svg>
       )}
     </span>
