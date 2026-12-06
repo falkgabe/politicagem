@@ -15,7 +15,24 @@ export function inicioLegislatura(n: number): number {
   return 2023 - (57 - n) * 4;
 }
 
-const AFASTADO = /licen|afast|suplência|fim de mandato|vacân/i;
+const AFASTADO = /licen|afast|suplência|fim.de.mandato|fim_mandato|vacân/i;
+
+/** Título legível para uma saída do mandato. A Câmara às vezes manda códigos como "FIM_MANDATO". */
+export function tituloSaida(situacao: string | null): string {
+  const chave = (situacao ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (/^fim( de)? mandato/.test(chave)) return "Fim do mandato";
+  if (chave.startsWith("licenca")) return "Afastou-se (licença)";
+  if (chave.startsWith("suplencia")) return "Voltou à suplência";
+  if (chave.startsWith("vacancia")) return "Deixou o mandato (vacância)";
+  if (!chave || chave.startsWith("afastad")) return "Afastou-se";
+  return `Afastou-se (${chave})`;
+}
 
 export function montarTrajetoria(
   historico: EventoTrajetoria[],
@@ -49,7 +66,7 @@ export function montarTrajetoria(
       if (saiu || voltou) {
         itens.push({
           ...base,
-          titulo: voltou ? "Voltou ao mandato" : `Afastou-se (${(e.situacao ?? "afastamento").toLowerCase()})`,
+          titulo: voltou ? "Voltou ao mandato" : tituloSaida(e.situacao),
           detalhe: e.descricao || "",
           tipo: voltou ? "mandato" : "pausa",
         });
