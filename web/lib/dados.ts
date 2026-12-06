@@ -242,3 +242,14 @@ export const ultimaAtualizacao = cache(async (): Promise<string | null> => {
   ).catch(() => []);
   return linhas[0]?.terminado_em ?? null;
 });
+
+/** Gastos por tipo de despesa de todos os deputados em exercício no ano (para os rankings por tema). */
+export async function categoriasDoAno(ano: number): Promise<{ id_deputado: number; tipo_despesa: string; total: number }[]> {
+  const ids = (await listarDeputados()).map((d) => d.id);
+  if (!temBanco) return exemplo.categoriasExemplo(ids, ano);
+  const atuais = new Set(ids);
+  const linhas = await buscar<{ id_deputado: number; tipo_despesa: string; total: number }>(
+    "resumo_gastos_categoria", "id_deputado,tipo_despesa,total", { ano: `eq.${ano}` },
+  ).catch(() => []);
+  return linhas.filter((l) => atuais.has(l.id_deputado)).map((l) => ({ ...l, total: Number(l.total) }));
+}
