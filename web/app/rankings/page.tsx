@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { EscolhaCategoria } from "@/componentes/EscolhaCategoria";
 import { ListaRanking, type LinhaRanking } from "@/componentes/ListaRanking";
+import { SeletorTema, type OpcaoTema } from "@/componentes/SeletorTema";
 import { mediana } from "@/lib/comparar";
 import { anoAtual, categoriasDoAno, declaracoesDoAno, indicadores, listarDeputados } from "@/lib/dados";
 import { formatarNumero, formatarReais, formatarReaisCurto, nomeCategoria } from "@/lib/formato";
@@ -19,39 +19,43 @@ const ANO_BENS = 2022;
 const QUANTOS = 10;
 
 type Tema = "leis" | "projetos" | "gastos" | "categoria" | "bens";
-const TEMAS: { id: Tema; nome: string }[] = [
-  { id: "leis", nome: "Projetos que viraram lei" },
-  { id: "projetos", nome: "Projetos apresentados" },
-  { id: "gastos", nome: "Gastos com a cota" },
-  { id: "categoria", nome: "Gastos por tipo" },
-  { id: "bens", nome: "Bens declarados" },
-];
+const TEMAS: Tema[] = ["leis", "projetos", "gastos", "categoria", "bens"];
 
 function slug(texto: string): string {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
-export default async function Rankings({ searchParams }: { searchParams: Promise<{ tema?: string; tipo?: string }> }) {
+export default async function Rankings({ searchParams }: { searchParams: Promise<{ tema?: string; tipo?: string; estilo?: string }> }) {
   const params = await searchParams;
-  const tema: Tema = TEMAS.some((t) => t.id === params.tema) ? (params.tema as Tema) : "leis";
+  const tema: Tema = TEMAS.includes(params.tema as Tema) ? (params.tema as Tema) : "leis";
   const ano = await anoAtual();
   const [lista, numeros] = await Promise.all([listarDeputados(), indicadores(ano)]);
   const porId = new Map(numeros.map((n) => [n.id, n]));
 
   // Tipos de despesa: juntamos os que têm o mesmo nome legível (a passagem comprada pela Câmara e a
   // reembolsada viram "Passagens aéreas") e ordenamos do que a Câmara mais gastou para o que menos gastou.
-  let tipos: { slug: string; nome: string }[] = [];
-  let tipoEscolhido: { slug: string; nome: string } | null = null;
+  // Tipos de despesa: juntamos os que têm o mesmo nome legível (a passagem comprada pela Câmara e a
+  // reembolsada viram "Passagens aéreas") e ordenamos do que a Câmara mais gastou para o que menos gastou.
+  const estilo = ["frase", "secoes", "barra"].includes(params.estilo ?? "") ? params.estilo! : "frase";
+  const linhasCategoria = await categoriasDoAno(ano);
+  const somaTipo = new Map<string, number>();
+  for (const l of linhasCategoria) somaTipo.set(nomeCategoria(l.tipo_despesa), (somaTipo.get(nomeCategoria(l.tipo_despesa)) ?? 0) + l.total);
+  const tipos = [...somaTipo.entries()].filter(([, t]) => t > 0).sort((a, b) => b[1] - a[1]).map(([nome]) => ({ slug: slug(nome), nome }));
+  const tipoEscolhido = tema === "categoria" ? (tipos.find((t) => t.slug === params.tipo) ?? tipos[0] ?? null) : null;
   const valorPor = new Map<number, number>();
   let comDado = new Set<number>(lista.map((d) => d.id));
 
+  const opcoes: OpcaoTema[] = [
+    { valor: "leis", nome: "Projetos que viraram lei", curto: "Viraram lei", grupo: "Projetos" },
+    { valor: "projetos", nome: "Projetos apresentados", curto: "Apresentados", grupo: "Projetos" },
+    { valor: "gastos", nome: "Gasto total com a cota", curto: "Total", grupo: "Gastos da cota" },
+    ...tipos.map((t) => ({ valor: `tipo:${t.slug}`, nome: `Gastos com ${t.nome.charAt(0).toLowerCase()}${t.nome.slice(1)}`, curto: t.nome, grupo: "Gastos da cota" as const })),
+    { valor: "bens", nome: `Bens declarados em ${ANO_BENS}`, curto: "Bens declarados", grupo: "Bens" },
+  ];
+  const atual = tema === "categoria" ? `tipo:${tipoEscolhido?.slug ?? ""}` : tema;
+
   if (tema === "categoria") {
-    const linhas = await categoriasDoAno(ano);
-    const somaTipo = new Map<string, number>();
-    for (const l of linhas) somaTipo.set(nomeCategoria(l.tipo_despesa), (somaTipo.get(nomeCategoria(l.tipo_despesa)) ?? 0) + l.total);
-    tipos = [...somaTipo.entries()].filter(([, t]) => t > 0).sort((a, b) => b[1] - a[1]).map(([nome]) => ({ slug: slug(nome), nome }));
-    tipoEscolhido = tipos.find((t) => t.slug === params.tipo) ?? tipos[0] ?? null;
-    for (const l of linhas) {
+    for (const l of linhasCategoria) {
       if (tipoEscolhido && nomeCategoria(l.tipo_despesa) === tipoEscolhido.nome) {
         valorPor.set(l.id_deputado, (valorPor.get(l.id_deputado) ?? 0) + l.total);
       }
@@ -139,8 +143,6 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
     },
   }[tema];
 
-  const linkTema = (t: Tema) => (t === "leis" ? "/rankings" : `/rankings?tema=${t}`);
-
   return (
     <div className="pagina-rankings">
       <section className="chamada">
@@ -152,17 +154,7 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
         </p>
       </section>
 
-      <nav className="temas" aria-label="Temas do ranking">
-        {TEMAS.map((t) => (
-          <Link key={t.id} href={linkTema(t.id)} scroll={false} aria-current={t.id === tema ? "page" : undefined}>
-            {t.nome}
-          </Link>
-        ))}
-      </nav>
-
-      {tema === "categoria" && tipos.length > 0 && (
-        <EscolhaCategoria tipos={tipos} escolhido={tipoEscolhido?.slug ?? ""} />
-      )}
+      <SeletorTema opcoes={opcoes} atual={atual} estilo={estilo} />
 
       <section className="secao ranking" aria-labelledby="titulo-ranking">
         <h2 id="titulo-ranking">{textos.titulo}</h2>

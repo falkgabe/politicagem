@@ -305,12 +305,6 @@ a.ficha:hover { color: var(--tinta); border-color: #a0a7b4; box-shadow: 0 6px 18
 
 /* Rankings por tema: escolha do tema em pílulas (como as abas do deputado) e listas de deputados com barra. */
 .pagina-rankings { display: flex; flex-direction: column; gap: 16px; }
-.temas { display: flex; flex-wrap: wrap; gap: 6px; }
-.temas a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #c9ced6; border-radius: 999px; background: var(--branco); color: var(--tinta-2); text-decoration: none; font-weight: 600; font-size: 15px; }
-.temas a:hover { border-color: var(--tinta-3); color: var(--tinta); }
-.temas a[aria-current="page"] { background: var(--destaque); border-color: var(--destaque); color: #fff; }
-.escolha-tipo { display: flex; flex-direction: column; gap: 4px; max-width: 420px; font-size: 13px; font-weight: 600; color: var(--tinta-3); }
-.escolha-tipo select { height: 48px; padding: 0 12px; border: 1px solid #c9ced6; border-radius: var(--raio); font: inherit; font-size: 16px; font-weight: 400; color: var(--tinta); background: var(--branco); }
 .ranking { margin-top: 8px; padding: 20px 16px; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); }
 .ranking-referencia { margin: 4px 0 0; font-size: 14px; color: var(--tinta-2); }
 .ranking-subtitulo { font-size: 18px; color: var(--tinta); margin-top: 18px; }
@@ -347,3 +341,28 @@ a.ranking-linha:hover strong { text-decoration: underline; }
 /* Três links no topo: no celular pequeno, menos espaço entre eles para caberem numa linha só. */
 .topo nav a { white-space: nowrap; }
 @media (max-width: 420px) { .topo nav { gap: 0; } .topo nav a { padding: 0 7px; font-size: 14px; } .topo .marca { font-size: 22px; } }
+
+/* Escolha do tema do ranking: três estilos em prévia. */
+.seletor-frase { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
+.frase-inicio { font-size: 15px; font-weight: 600; color: var(--tinta-3); }
+.frase-escolha { position: relative; display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; max-width: 100%; color: var(--marca-azul); border-bottom: 3px solid var(--marca-azul); padding-bottom: 2px; }
+.frase-texto { font-size: clamp(24px, 5.5vw, 34px); font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; }
+.frase-escolha select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.frase-escolha:focus-within { outline: 3px solid var(--destaque); outline-offset: 3px; }
+
+.seletor-secoes { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.secoes-grupos { display: flex; gap: 24px; border-bottom: 1px solid var(--linha); }
+.secoes-grupos a { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -1px; border-bottom: 3px solid transparent; color: var(--tinta-3); text-decoration: none; font-weight: 700; font-size: 17px; }
+.secoes-grupos a:hover { color: var(--tinta); }
+.secoes-grupos a[aria-current="page"] { color: var(--marca-azul); border-bottom-color: var(--marca-azul); }
+.secoes-itens { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; }
+.secoes-itens a { display: inline-flex; align-items: center; min-height: 36px; color: var(--tinta-2); text-decoration: none; font-size: 15px; }
+.secoes-itens a:hover { color: var(--tinta); text-decoration: underline; }
+.secoes-itens a[aria-current="page"] { color: var(--marca-azul); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.secoes-mais { height: 36px; padding: 0 8px; border: 1px solid #c9ced6; border-radius: var(--raio); font: inherit; font-size: 15px; color: var(--tinta-2); background: var(--branco); }
+.secoes-mais.ativo { color: var(--marca-azul); font-weight: 700; border-color: var(--marca-azul); }
+
+.seletor-barra { position: sticky; top: 61px; z-index: 5; margin: 0 -16px; padding: 10px 16px; background: var(--papel); border-bottom: 1px solid var(--linha); }
+.seletor-barra label { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--tinta-3); max-width: 560px; }
+.seletor-barra label span { white-space: nowrap; }
+.seletor-barra select { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid #c9ced6; border-radius: var(--raio); font: inherit; font-size: 16px; font-weight: 700; color: var(--marca-azul); background: var(--branco); }
