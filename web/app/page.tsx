@@ -26,10 +26,16 @@ export default async function Inicio() {
     <>
       <section className="chamada">
         <p className="sobretitulo">Câmara dos Deputados</p>
-        <h1>Conheça quem te representa em Brasília.</h1>
+        <h1>Quem trabalha por você em Brasília?</h1>
         <p>
-          Os {lista.length} deputados federais em exercício, com presença, projetos e gastos, sempre comparados com a
-          média. Dados abertos da Câmara, atualizados toda noite.
+          Fiscalizar quem elegemos é papel de todo brasileiro. O{" "}
+          <strong className="marca-no-texto">
+            <span className="marca-verde">Brasili</span>
+            <span className="marca-azul">dados</span>
+          </strong>{" "}
+          nasceu para facilitar o acesso aos dados
+          dos {lista.length} deputados federais: como trabalham e como gastam o dinheiro público, com dados oficiais da
+          Câmara atualizados diariamente. Dados não têm lado: um passo pela despolarização do Brasil.
         </p>
       </section>
       <BuscaDeputados deputados={fichas} />
