@@ -21,12 +21,21 @@ export const listarDeputados = cache(async (): Promise<Deputado[]> => {
   return buscar<Deputado>("deputados_atuais", COLUNAS_DEPUTADO, {}, "nome.asc");
 });
 
-/** O ano de referência: o do último dia carregado. */
-export async function anoAtual(): Promise<number> {
+/**
+ * O ano de referência: o do último dia carregado, desde que já tenha sessão no plenário.
+ * No começo do ano (recesso até fevereiro) o ano novo ainda não tem dado nenhum de presença,
+ * projetos ou gastos; até a primeira sessão, o site continua mostrando o ano anterior.
+ */
+export const anoAtual = cache(async (): Promise<number> => {
   const lista = await listarDeputados();
   const data = lista[0]?.data_referencia;
-  return data ? Number(data.slice(0, 4)) : new Date().getFullYear();
-}
+  const doDia = data ? Number(data.slice(0, 4)) : new Date().getFullYear();
+  if (!temBanco) return doDia;
+  const ultimo = await buscar<{ ano: number }>(
+    "resumo_sessoes_mensal", "ano", { dias_sessao: "gt.0", ano: `lte.${doDia}` }, "ano.desc", 1,
+  ).catch(() => []);
+  return ultimo[0]?.ano ?? doDia;
+});
 
 /** Presença, projetos e gastos de cada deputado em exercício, no ano pedido. */
 export const indicadores = cache(async (ano: number): Promise<Indicadores[]> => {
