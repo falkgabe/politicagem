@@ -129,35 +129,59 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
 .secao > h2 { font-size: 24px; }
 .secao .explica { margin: 0; font-size: 14px; color: var(--tinta-3); max-width: 64ch; }
 
-.comparacao { display: flex; flex-direction: column; gap: 6px; padding: 18px 0; border-top: 1px solid var(--linha); }
-.comparacao .rotulo { font-size: 15px; font-weight: 600; color: var(--tinta-2); }
-.comparacao .numero { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-.comparacao .valor { font-family: var(--fonte-titulo), Georgia, serif; font-size: 34px; font-weight: 700; line-height: 1.1; }
-.comparacao .complemento { font-size: 15px; color: var(--tinta-3); }
+/* Indicador do resumo: título em destaque, número grande e duas barras (deputado e média) na mesma escala. */
+.indicador { display: flex; flex-direction: column; gap: 8px; padding: 18px 16px; margin-top: 12px; background: var(--branco); border: 1px solid var(--linha); border-left: 4px solid var(--neutro); border-radius: var(--raio); }
+.indicador.tom-bom { border-left-color: var(--bom); }
+.indicador.tom-ruim { border-left-color: var(--ruim); }
+.indicador .indicador-titulo { font-size: 20px; color: var(--tinta); }
+.indicador .numero { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.indicador .valor { font-family: var(--fonte-titulo), Georgia, serif; font-size: 38px; font-weight: 700; line-height: 1.05; }
+.indicador .complemento { font-size: 15px; color: var(--tinta-3); }
+.par-barras { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.par-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nome valor" "trilha trilha"; gap: 3px 10px; align-items: baseline; }
+.par-nome { grid-area: nome; font-size: 13px; color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.par-valor { grid-area: valor; font-size: 14px; font-weight: 700; color: var(--tinta); }
+.par-trilha { grid-area: trilha; display: block; height: 14px; background: var(--linha-2); border-radius: 3px; overflow: hidden; }
+.par-barra { display: block; height: 100%; border-radius: 3px; min-width: 2px; }
+.par-barra.deputado { background: var(--tinta-2); }
+.tom-bom .par-barra.deputado { background: var(--bom); }
+.tom-ruim .par-barra.deputado { background: var(--ruim); }
+.par-barra.media { background: #a9a9a2; }
+.indicador-maior { margin: 2px 0 0; font-size: 13px; color: var(--tinta-3); }
+.indicador .leitura { margin: 0; }
+
+/* Gastos mês a mês: uma linha por mês, a barra do mês e uma só linha tracejada com a média do estado. */
+.gasto-meses { display: flex; flex-direction: column; margin-top: 6px; }
+.gasto-mes { display: grid; grid-template-columns: 34px minmax(0, 1fr) 84px; gap: 10px; align-items: center; min-height: 30px; }
+.gasto-nome { font-size: 14px; color: var(--tinta-2); }
+.gasto-trilha { position: relative; height: 30px; display: flex; align-items: center; }
+.gasto-barra { display: block; height: 18px; border-radius: 0 3px 3px 0; background: var(--tinta-2); min-width: 2px; }
+.gasto-mes.acima .gasto-barra { background: var(--ruim); }
+.gasto-mes.abaixo .gasto-barra { background: var(--bom); }
+.gasto-mes.incompleto .gasto-barra { background: repeating-linear-gradient(45deg, #a9a9a2 0 3px, #e6e6e0 3px 6px); }
+.gasto-linha-media { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--tinta); }
+.gasto-valor { font-size: 14px; font-weight: 600; text-align: right; white-space: nowrap; }
+.gasto-mes.acima .gasto-valor { color: var(--ruim); }
+.gasto-mes.abaixo .gasto-valor { color: var(--bom); }
+.gasto-mes.incompleto .gasto-valor { font-weight: 400; font-size: 12px; color: var(--tinta-3); }
+.gasto-cabeca { min-height: 22px; }
+.gasto-cabeca .gasto-trilha { height: 22px; }
+.gasto-media-rotulo { position: absolute; bottom: 2px; transform: translateX(-50%); font-size: 12px; font-weight: 700; white-space: nowrap; color: var(--tinta); }
+
 .selo { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; background: var(--neutro-fundo); color: var(--neutro); }
 .tom-bom .selo { background: var(--bom-fundo); color: var(--bom); }
 .tom-ruim .selo { background: var(--ruim-fundo); color: var(--ruim); }
 
-.trilho { position: relative; height: 46px; margin-top: 4px; }
-.trilho .base { position: absolute; left: 0; right: 0; top: 28px; height: 6px; border-radius: 3px; background: var(--linha-2); }
-.trilho .diferenca { position: absolute; top: 28px; height: 6px; background: var(--neutro); opacity: .55; }
-.tom-bom .trilho .diferenca { background: var(--bom); opacity: .8; }
-.tom-ruim .trilho .diferenca { background: var(--ruim); opacity: .8; }
-.trilho .marca-media { position: absolute; top: 18px; width: 3px; height: 26px; margin-left: -1.5px; background: var(--media); border-radius: 1px; }
-.trilho .texto-media { position: absolute; bottom: 100%; margin-bottom: 2px; transform: translateX(-50%); left: 50%; font-size: 12px; font-weight: 700; color: var(--media-texto); white-space: nowrap; }
-.trilho .ancora-inicio .texto-media { transform: none; left: -2px; }
-.trilho .ancora-fim .texto-media { transform: none; left: auto; right: -2px; }
-.trilho .ponto { position: absolute; top: 22px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--destaque); border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--destaque); }
-.extremos { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--tinta-3); }
-.extremos span:last-child { text-align: right; }
 .leitura { margin: 4px 0 0; font-size: 14px; color: var(--tinta-2); }
 .leitura strong { color: var(--tinta); }
 .chave { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .chave .ponto-mini { width: 10px; height: 10px; border-radius: 50%; background: var(--destaque); display: inline-block; }
-.chave .media-mini { width: 3px; height: 12px; background: var(--media); display: inline-block; }
+.chave .media-mini { width: 0; height: 12px; border-left: 2px dashed var(--tinta); display: inline-block; }
 .chave .media-mini.deitada { width: 14px; height: 3px; }
 .legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--tinta-3); }
-.chave .barra-mini.acima { background: var(--ruim); }
+.chave .barra-mini { --cor: var(--tinta-2); }
+.chave .barra-mini.acima { --cor: var(--ruim); }
+.chave .barra-mini.abaixo { --cor: var(--bom); }
 .chave .barra-mini { width: 10px; height: 12px; background: var(--cor, var(--destaque)); display: inline-block; border-radius: 1px; }
 .chave .barra-mini.media { background: var(--media-barra); border-top: 3px solid var(--tinta-2); }
 .chave .barra-mini.incompleta { background: repeating-linear-gradient(45deg, var(--cor) 0 2px, color-mix(in srgb, var(--cor) 35%, white) 2px 4px); }
@@ -189,31 +213,6 @@ a.ficha:hover { color: var(--tinta); border-color: #a9a9a2; box-shadow: 0 6px 18
 .anos a { flex: 1 0 64px; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid #c9c9c1; border-radius: var(--raio); color: var(--tinta); text-decoration: none; font-weight: 600; background: var(--branco); }
 .anos a[aria-current="page"] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
 
-/* Gráfico mensal: em cada mês, a barra do deputado ao lado da barra da média do estado. */
-.grafico-area { position: relative; padding-left: 60px; margin-top: 8px; }
-.grafico-area .linhas-ref { position: absolute; left: 0; right: 0; top: 0; height: 190px; pointer-events: none; }
-.grafico-area .linhas-ref span { position: absolute; left: 60px; right: 0; border-top: 1px dashed var(--linha-2); }
-.grafico-area .linhas-ref em { position: absolute; left: -60px; top: -8px; width: 54px; white-space: nowrap; text-align: right; font-style: normal; font-size: 11px; color: var(--tinta-3); }
-.grafico { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; align-items: end; height: 190px; border-bottom: 1px solid #a9a9a2; }
-.grafico .coluna { position: relative; height: 100%; display: flex; align-items: flex-end; gap: 1px; outline: none; cursor: default; }
-.grafico .barra, .grafico .barra-media { flex: 1 1 0; min-width: 0; border-radius: 2px 2px 0 0; min-height: 1px; }
-/* A cor da barra do deputado diz como ele ficou no mês: vermelho acima, verde abaixo, grafite perto da média.
-   A média do estado é cinza claro com o topo marcado em grafite, para a altura ficar nítida. */
-.grafico .barra, .chave .barra-mini { --cor: var(--tinta-2); }
-.grafico .barra.acima, .chave .barra-mini.acima { --cor: var(--ruim); }
-.grafico .barra.abaixo, .chave .barra-mini.abaixo { --cor: var(--bom); }
-.grafico .barra { background: var(--cor); }
-.grafico .barra.incompleta { background: repeating-linear-gradient(45deg, var(--cor) 0 3px, color-mix(in srgb, var(--cor) 35%, white) 3px 6px); }
-.grafico .barra-media { background: var(--media-barra); border-top: 3px solid var(--tinta-2); }
-.grafico .dica { display: none; position: absolute; z-index: 3; bottom: calc(100% + 6px); left: 0; white-space: nowrap; padding: 8px 10px; border-radius: var(--raio); background: var(--tinta); color: #fff; font-size: 12px; line-height: 1.4; flex-direction: column; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
-.grafico .dica-esquerda { left: auto; right: 0; }
-.grafico .dica strong { text-transform: capitalize; }
-.grafico .dica-media { color: #cfcfc8; }
-.grafico .dica-mais { color: #ff9d94; font-weight: 600; }
-.grafico .dica-menos { color: #8fdcaa; font-weight: 600; }
-.grafico .coluna:hover .dica, .grafico .coluna:focus .dica, .grafico .coluna:focus-visible .dica { display: flex; }
-.grafico .coluna:hover, .grafico .coluna:focus { background: rgba(0, 0, 0, .04); }
-.meses { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; padding-left: 60px; margin-top: 4px; font-size: 11px; color: var(--tinta-3); text-align: center; }
 
 .categoria { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-top: 1px solid var(--linha-2); }
 .categoria .topo-cat { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }

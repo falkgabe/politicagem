@@ -113,12 +113,11 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
   const cGastos = comparar(meu.gastos_ano, mesmoEstado.map((n) => n.gastos_ano));
   const nuncaAprovaram = todos.filter((n) => n.viraram_lei === 0).length;
 
-  /** "84 dias (12 deputados)" ou "1.315 (Fulano)": quem está em cada ponta da linha. */
-  function ponta(qual: "menor" | "maior", c: Comparacao, grupo: typeof todos, campo: (n: (typeof todos)[number]) => number | null, formato: (v: number) => string) {
-    const v = qual === "menor" ? c.minimo : c.maximo;
-    const quem = grupo.filter((n) => campo(n) === v);
+  /** "O maior da Câmara: 1.315 (Fulano)". Só a ponta de cima: a de baixo pode ser doença ou licença, e não cabe expor. */
+  function maiorDe(c: Comparacao, grupo: typeof todos, campo: (n: (typeof todos)[number]) => number | null, formato: (v: number) => string, onde = "da Câmara") {
+    const quem = grupo.filter((n) => campo(n) === c.maximo);
     const nome = quem.length === 1 ? nomePorId.get(quem[0].id) : `${quem.length} deputados`;
-    return `${qual}: ${formato(v)}${nome ? ` (${nome})` : ""}`;
+    return `O maior ${onde}: ${formato(c.maximo)}${nome ? ` (${nome})` : ""}.`;
   }
 
   const medianaProjetos = mediana(todos.map((n) => n.projetos));
@@ -148,21 +147,19 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
   const mediaMensalEstado =
     mesmoEstadoAnoGastos.reduce((s, n) => s + n.gastos_ano, 0) / nGrupo / mesesNoAno;
   const totalAno = porMes.reduce((s, v) => s + v, 0);
-  // Escala com linhas de referência "redondas" (ex.: R$ 20 mil, 40 mil, 60 mil).
-  const maiorMes = Math.max(...porMes, ...mediaPorMes, 1);
-  const passoGrade = (() => {
-    const bruto = maiorMes / 3;
-    const potencia = 10 ** Math.floor(Math.log10(bruto));
-    return [1, 2, 2.5, 5, 10].map((m) => m * potencia).find((p) => p >= bruto) ?? bruto;
-  })();
-  const linhasGrade = [1, 2, 3, 4].map((k) => k * passoGrade).filter((v, k) => k === 0 || v < maiorMes * 1.25);
-  const escala = Math.max(linhasGrade[linhasGrade.length - 1], maiorMes);
-  const mesesComparaveis = porMes
-    .map((v, i) => ({ v, m: mediaPorMes[i], i }))
-    .filter((x) => x.m > 0 && x.i < mesesNoAno);
-  const mesesAcima = mesesComparaveis.filter((x) => x.v > x.m * 1.1).length;
-  const mesesAbaixo = mesesComparaveis.filter((x) => x.v < x.m * 0.9).length;
-  const temIncompleto = anoGastos === ano && ultimoMes > 0;
+  // Gráfico de gastos: uma linha por mês e uma só média para comparar, a média mensal dos deputados do estado
+  // nos meses já completos. Os dois últimos meses do ano corrente ainda recebem notas, por isso ficam de fora.
+  const mesCompleto = (i: number) => i < mesesNoAno && !(anoGastos === ano && i + 1 >= ultimoMes - 1);
+  const mesesMostrados = MESES_CURTOS.map((_, i) => i).filter((i) => i < mesesNoAno);
+  const mediasCompletas = mesesMostrados.filter(mesCompleto).map((i) => mediaPorMes[i]);
+  const mediaLinha = mediasCompletas.length
+    ? mediasCompletas.reduce((s, v) => s + v, 0) / mediasCompletas.length
+    : mediaMensalEstado;
+  const relacaoMes = (v: number) => (mediaLinha <= 0 ? "perto" : v > mediaLinha * 1.1 ? "acima" : v < mediaLinha * 0.9 ? "abaixo" : "perto");
+  const escalaMeses = Math.max(...mesesMostrados.map((i) => porMes[i]), mediaLinha, 1) * 1.05;
+  const mesesComparaveis = mesesMostrados.filter(mesCompleto);
+  const mesesAcima = mesesComparaveis.filter((i) => relacaoMes(porMes[i]) === "acima").length;
+  const mesesAbaixo = mesesComparaveis.filter((i) => relacaoMes(porMes[i]) === "abaixo").length;
 
   // Categorias, com a média do estado.
   const somaEstado = new Map<string, number>();
@@ -274,22 +271,23 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
         <section className="secao" aria-labelledby="resumo">
           <h2 id="resumo">Em resumo, {ano}</h2>
           <p className="explica">
-            Cada linha vai do menor ao maior valor entre os deputados em exercício.{" "}
-            <span className="chave"><span className="ponto-mini" /> {d.nome}</span> ·{" "}
-            <span className="chave"><span className="media-mini" /> média</span>. O selo diz se o número está acima,
-            abaixo ou perto da média (até 10% de diferença).
+            Cada número de {d.nome} ao lado da média dos deputados. A barra cinza é a média. O selo diz se está
+            acima, abaixo ou na média (até 10% de diferença). Verde quando é bom para quem paga a conta (mais
+            presença, menos gasto), vermelho quando não é.
           </p>
           <div>
             {cPresenca && meu.dias_sessao != null && (
               <LinhaComparacao
                 rotulo="Presença no plenário"
                 valor={String(meu.dias_presente)}
-                complemento={`de ${meu.dias_sessao} dias com votação`}
+                complemento={`de ${meu.dias_sessao} dias com votação${meu.dias_sessao ? ` (${Math.round((meu.dias_presente! / meu.dias_sessao) * 100)}%)` : ""}`}
                 c={cPresenca}
                 sentido="mais-e-melhor"
-                media={`média ${formatarNumero(cPresenca.media)}`}
-                minimo={ponta("menor", cPresenca, comPresenca, (n) => n.dias_presente, (v) => `${v} dias`)}
-                maximo={ponta("maior", cPresenca, comPresenca, (n) => n.dias_presente, (v) => `${v} dias`)}
+                nome={d.nome}
+                rotuloMedia="Média da Câmara"
+                textoMedia={formatarNumero(Math.round(cPresenca.media * 10) / 10)}
+                escala={meu.dias_sessao}
+                maior={maiorDe(cPresenca, comPresenca, (n) => n.dias_presente, (v) => `${v} dias`)}
                 leitura={
                   <>
                     Em {ano}, até {ultimoMesPresenca ? MESES_LONGOS[ultimoMesPresenca - 1] : "agora"}, o plenário teve{" "}
@@ -306,9 +304,10 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
               complemento={`desde ${desdeProjetos}`}
               c={cProjetos}
               sentido="mais-e-melhor"
-              media={`média ${formatarNumero(cProjetos.media)}`}
-              minimo={ponta("menor", cProjetos, todos, (n) => n.projetos, formatarNumero)}
-              maximo={ponta("maior", cProjetos, todos, (n) => n.projetos, formatarNumero)}
+              nome={d.nome}
+              rotuloMedia="Média da Câmara"
+              textoMedia={formatarNumero(Math.round(cProjetos.media))}
+              maior={maiorDe(cProjetos, todos, (n) => n.projetos, formatarNumero)}
               leitura={
                 <>
                   Conta os projetos em que é {ela ? "autora ou coautora" : "autor ou coautor"}. A média é de {formatarNumero(cProjetos.media)} por
@@ -326,9 +325,10 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
               complemento={`desde ${desdeProjetos}`}
               c={cLeis}
               sentido="mais-e-melhor"
-              media={`média ${formatarNumero(cLeis.media)}`}
-              minimo={ponta("menor", cLeis, todos, (n) => n.viraram_lei, formatarNumero)}
-              maximo={ponta("maior", cLeis, todos, (n) => n.viraram_lei, formatarNumero)}
+              nome={d.nome}
+              rotuloMedia="Média da Câmara"
+              textoMedia={formatarNumero(Math.round(cLeis.media * 10) / 10)}
+              maior={maiorDe(cLeis, todos, (n) => n.viraram_lei, formatarNumero)}
               leitura={<>{nuncaAprovaram} dos {todos.length} deputados em exercício não tiveram nenhum projeto transformado em lei. A média é {formatarNumero(cLeis.media)}.</>}
             />
             <LinhaComparacao
@@ -336,9 +336,10 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
               valor={formatarReaisCurto(meu.gastos_ano)}
               c={cGastos}
               sentido="mais-e-pior"
-              media={`média ${d.sigla_uf} ${formatarReaisCurto(cGastos.media)}`}
-              minimo={ponta("menor", cGastos, mesmoEstado, (n) => n.gastos_ano, formatarReaisCurto)}
-              maximo={ponta("maior", cGastos, mesmoEstado, (n) => n.gastos_ano, formatarReaisCurto)}
+              nome={d.nome}
+              rotuloMedia={`Média de ${nomeUfDep}`}
+              textoMedia={formatarReaisCurto(cGastos.media)}
+              maior={maiorDe(cGastos, mesmoEstado, (n) => n.gastos_ano, formatarReaisCurto, `de ${nomeUfDep}`)}
               leitura={<>Comparado com os {mesmoEstado.length} deputados de {nomeUfDep}, que gastaram em média {formatarReaisCurto(cGastos.media)}. Usamos o mesmo estado porque o limite da cota muda de estado para estado.</>}
             />
           </div>
@@ -364,9 +365,10 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
                   complemento={`de ${meuVoto.votacoes_no_ano} votações`}
                   c={cParticipacao}
                   sentido="mais-e-melhor"
-                  media={`média ${formatarNumero(Math.round(cParticipacao.media))}`}
-                  minimo={`menor: ${formatarNumero(cParticipacao.minimo)}`}
-                  maximo={`maior: ${formatarNumero(cParticipacao.maximo)}`}
+                  nome={d.nome}
+                  rotuloMedia="Média da Câmara"
+                  textoMedia={formatarNumero(Math.round(cParticipacao.media))}
+                  escala={meuVoto.votacoes_no_ano}
                   leitura={<>Conta os votos Sim, Não, Abstenção e Obstrução. Faltas e licenças contam como não votou.</>}
                 />
               )}
@@ -377,9 +379,10 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
                   complemento={`em ${formatarNumero(meuVoto.com_partido)} de ${formatarNumero(meuVoto.comparaveis_partido)} votos`}
                   c={cPartido}
                   sentido="neutro"
-                  media={`média ${fmtPct(cPartido.media)}`}
-                  minimo={`menor: ${fmtPct(cPartido.minimo)}`}
-                  maximo={`maior: ${fmtPct(cPartido.maximo)}`}
+                  nome={d.nome}
+                  rotuloMedia="Média da Câmara"
+                  textoMedia={fmtPct(cPartido.media)}
+                  escala={100}
                   leitura={
                     <>
                       Quantas vezes votou igual à maioria dos outros deputados do mesmo partido naquela votação. Só contam
@@ -395,9 +398,10 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
                   complemento={`em ${formatarNumero(meuVoto.com_governo)} de ${formatarNumero(meuVoto.comparaveis_governo)} votos`}
                   c={cGoverno}
                   sentido="neutro"
-                  media={`média ${fmtPct(cGoverno.media)}`}
-                  minimo={`menor: ${fmtPct(cGoverno.minimo)}`}
-                  maximo={`maior: ${fmtPct(cGoverno.maximo)}`}
+                  nome={d.nome}
+                  rotuloMedia="Média da Câmara"
+                  textoMedia={fmtPct(cGoverno.media)}
+                  escala={100}
                   leitura={
                     <>
                       Quantas vezes o voto foi igual à orientação do líder do governo na Câmara (Sim ou Não). Ajuda a ver se{" "}
@@ -471,8 +475,8 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
           </nav>
           <p className="explica" style={{ color: "var(--tinta-2)", fontSize: 15 }}>
             Total em {anoGastos}: <strong style={{ color: "var(--tinta)" }}>{formatarReaisCurto(totalAno)}</strong>.
-            Média dos deputados de {nomeUfDep}: <strong style={{ color: "var(--tinta)" }}>{formatarReaisCurto(mediaMensalEstado)} por mês</strong>.
-            {anoGastos === ano && " O ano ainda não acabou, e os últimos meses costumam estar incompletos."}
+            Média dos deputados de {nomeUfDep}: <strong style={{ color: "var(--tinta)" }}>{formatarReaisCurto(mediaLinha)} por mês</strong>.
+            {anoGastos === ano && " O ano ainda não acabou: os dois últimos meses ainda recebem notas e aparecem como incompletos."}
           </p>
           {mesesComparaveis.length > 0 && (
             <p className="resumo-meses">
@@ -481,44 +485,37 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
               {mesesComparaveis.length - mesesAcima - mesesAbaixo > 0 && ` Nos outros, ficou perto da média (até 10% de diferença).`}
             </p>
           )}
-          <div className="legenda">
-            <span className="legenda-titulo">{d.nome} no mês:</span>
-            <span className="chave"><span className="barra-mini acima" /> gastou mais que a média</span>
-            <span className="chave"><span className="barra-mini abaixo" /> gastou menos</span>
-            <span className="chave"><span className="barra-mini perto" /> perto da média</span>
-            <span className="chave"><span className="barra-mini media" /> média de {d.sigla_uf}</span>
-            {temIncompleto && <span className="chave"><span className="barra-mini perto incompleta" /> mês ainda incompleto</span>}
-          </div>
-          <div className="grafico-area">
-            <div className="linhas-ref" aria-hidden="true">
-              {linhasGrade.map((v) => (
-                <span key={v} style={{ bottom: `${(v / escala) * 100}%` }}><em>{formatarReaisCurto(v)}</em></span>
-              ))}
-            </div>
-            <div className="grafico" role="img" aria-label={`Gastos por mês em ${anoGastos}. ${porMes.map((v, i) => `${MESES_CURTOS[i]}: ${formatarReaisCurto(v)}, média ${d.sigla_uf} ${formatarReaisCurto(mediaPorMes[i])}`).join("; ")}.`}>
-              {porMes.map((v, i) => (
-                <span key={i} className="coluna" tabIndex={0}>
-                  <span
-                    className={`barra${anoGastos === ano && i + 1 >= ultimoMes - 1 ? " incompleta" : ""}${mediaPorMes[i] <= 0 ? " perto" : v > mediaPorMes[i] * 1.1 ? " acima" : v < mediaPorMes[i] * 0.9 ? " abaixo" : " perto"}`}
-                    style={{ height: `${(Math.max(v, 0) / escala) * 100}%` }}
-                  />
-                  <span className="barra-media" style={{ height: `${(Math.max(mediaPorMes[i], 0) / escala) * 100}%` }} />
-                  <span className={`dica${i >= 8 ? " dica-esquerda" : ""}`} aria-hidden="true">
-                    <strong>{MESES_LONGOS[i]}</strong>
-                    <span>{d.nome}: {formatarReaisCurto(v)}</span>
-                    <span className="dica-media">Média {d.sigla_uf}: {formatarReaisCurto(mediaPorMes[i])}</span>
-                    {mediaPorMes[i] > 0 && v > 0 && (
-                      <span className={v >= mediaPorMes[i] ? "dica-mais" : "dica-menos"}>{v >= mediaPorMes[i] ? `${formatarReaisCurto(v - mediaPorMes[i])} a mais que a média` : `${formatarReaisCurto(mediaPorMes[i] - v)} a menos que a média`}</span>
-                    )}
-                  </span>
+          <div className="gasto-meses" role="img" aria-label={`Gastos por mês em ${anoGastos}, comparados com a média de ${formatarReaisCurto(mediaLinha)} por mês dos deputados de ${nomeUfDep}. ${mesesMostrados.map((i) => `${MESES_LONGOS[i]}: ${formatarReaisCurto(porMes[i])}`).join("; ")}.`}>
+            <div className="gasto-mes gasto-cabeca" aria-hidden="true">
+              <span />
+              <span className="gasto-trilha">
+                <span className="gasto-media-rotulo" style={{ left: `${(mediaLinha / escalaMeses) * 100}%`, transform: mediaLinha / escalaMeses > 0.6 ? "translateX(calc(-100% + 1px))" : mediaLinha / escalaMeses < 0.25 ? "none" : undefined }}>
+                  média de {d.sigla_uf}: {formatarReaisCurto(mediaLinha)}
                 </span>
-              ))}
+              </span>
+              <span />
             </div>
+            {mesesMostrados.map((i) => {
+              const incompleto = !mesCompleto(i);
+              const classe = incompleto ? "incompleto" : relacaoMes(porMes[i]);
+              return (
+                <div key={i} className={`gasto-mes ${classe}`} aria-hidden="true">
+                  <span className="gasto-nome">{MESES_CURTOS[i]}</span>
+                  <span className="gasto-trilha">
+                    <span className="gasto-barra" style={{ width: `${(Math.max(porMes[i], 0) / escalaMeses) * 100}%` }} />
+                    <span className="gasto-linha-media" style={{ left: `${(mediaLinha / escalaMeses) * 100}%` }} />
+                  </span>
+                  <span className="gasto-valor">{incompleto ? "incompleto" : formatarReaisCurto(porMes[i])}</span>
+                </div>
+              );
+            })}
           </div>
-          <div className="meses" aria-hidden="true">
-            {MESES_CURTOS.map((m) => (<span key={m}>{m}</span>))}
+          <div className="legenda">
+            <span className="chave"><span className="barra-mini acima" /> mês acima da média</span>
+            <span className="chave"><span className="barra-mini abaixo" /> abaixo</span>
+            <span className="chave"><span className="barra-mini perto" /> perto (até 10%)</span>
+            <span className="chave"><span className="media-mini" /> média de {d.sigla_uf}</span>
           </div>
-          <p className="explica">Toque ou passe o mouse num mês para ver os valores.</p>
           {principais.length > 0 && (
             <>
               <h3 style={{ fontSize: 19, marginTop: 16 }}>Onde mais gastou em {anoGastos}</h3>
@@ -627,9 +624,9 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
                     c={cPatrimonio}
                     sentido="neutro"
                     centro="mediana"
-                    media={`mediana ${formatarReaisCurto(cPatrimonio.media)}`}
-                    minimo={`menor: ${formatarReaisCurto(cPatrimonio.minimo)}`}
-                    maximo={`maior: ${formatarReaisCurto(cPatrimonio.maximo)}`}
+                    nome={d.nome}
+                    rotuloMedia="Mediana da Câmara"
+                    textoMedia={formatarReaisCurto(cPatrimonio.media)}
                     leitura={
                       <>
                         Comparado com os {declaracoesMesmoAno.length} deputados em exercício que declararam bens em{" "}
