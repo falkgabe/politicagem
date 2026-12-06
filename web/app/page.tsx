@@ -28,9 +28,9 @@ export default async function Inicio() {
         <p className="sobretitulo">Câmara dos Deputados</p>
         <h1>Quem trabalha por você em Brasília?</h1>
         <p>
-          Fiscalizar quem elegemos também é papel do cidadão. Aqui você vê como cada um dos {lista.length} deputados
-          federais trabalha e gasta o dinheiro público, com dados oficiais da Câmara atualizados diariamente. Dados não
-          têm lado: um passo pela despolarização do Brasil.
+          Fiscalizar quem elegemos é papel de todo brasileiro. O Brasilidados nasceu para facilitar o acesso aos dados
+          dos {lista.length} deputados federais: como trabalham e como gastam o dinheiro público, com dados oficiais da
+          Câmara atualizados diariamente. Dados não têm lado: um passo pela despolarização do Brasil.
         </p>
       </section>
       <BuscaDeputados deputados={fichas} />
