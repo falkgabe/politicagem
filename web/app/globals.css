@@ -65,6 +65,8 @@ img { max-width: 100%; }
 .marca { font-family: var(--fonte-texto), system-ui, sans-serif; font-weight: 900; font-size: 24px; letter-spacing: -0.03em; line-height: 1; text-decoration: none; }
 .marca-verde { color: var(--marca-verde); }
 .marca-azul { color: var(--marca-azul); }
+/* O nome no meio do texto, com as cores da logo. */
+.marca-no-texto { font-weight: 900; letter-spacing: -0.01em; }
 a.marca:hover .marca-verde { color: var(--marca-verde); }
 .marca-rodape { font-size: 20px; margin: 0 0 12px !important; }
 .topo nav { display: flex; gap: 4px; }
