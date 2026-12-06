@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Como ler os dados" };
 
@@ -8,7 +9,7 @@ export default function Sobre() {
       <h1>Como ler os dados</h1>
       <p>
         O Brasilidados junta dados públicos da Câmara dos Deputados e mostra cada número ao lado da média, para você
-        saber se ele é alto, baixo ou normal. Não damos notas nem rankings: um número sozinho raramente conta a história
+        saber se ele é alto, baixo ou normal. Não damos notas: um número sozinho raramente conta a história
         toda.
       </p>
 
@@ -86,6 +87,15 @@ export default function Sobre() {
         Usamos a maioria do partido, e não a orientação do líder, porque muitas vezes a orientação é dada por bloco ou
         federação, com nomes abreviados que não dá para ligar a um partido com segurança. Votar com o partido ou com o
         governo não é bom nem ruim, por isso esses números aparecem sem cor.
+      </p>
+
+      <h2>Rankings por tema</h2>
+      <p>
+        Na página <Link href="/rankings">Rankings</Link> você escolhe um tema (projetos, gastos da cota, bens
+        declarados) e vê os deputados em ordem, do maior número ao menor. É sempre um tema de cada vez: não juntamos
+        temas numa nota, não mostramos a posição de um deputado e as barras não têm cor de bom ou ruim. Ficar no topo
+        de um tema não quer dizer ser melhor ou pior deputado; cada ranking traz um aviso do que pode distorcer a
+        comparação.
       </p>
 
       <h2>A média</h2>

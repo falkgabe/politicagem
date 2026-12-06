@@ -302,3 +302,52 @@ a.ficha:hover { color: var(--tinta); border-color: #a0a7b4; box-shadow: 0 6px 18
 .voto-chips .chip-voto.voto-sim { background: #1f4e79; }
 .voto-chips .chip-voto.voto-nao { background: #6b3a1f; }
 .voto-chips .destaque-chip { background: #fff3cd; color: #6b4e00; font-weight: 600; }
+
+/* Rankings por tema: escolha do tema em pílulas (como as abas do deputado) e listas de deputados com barra. */
+.pagina-rankings { display: flex; flex-direction: column; gap: 16px; }
+.ranking { margin-top: 8px; padding: 20px 16px; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); }
+.ranking-referencia { margin: 4px 0 0; font-size: 14px; color: var(--tinta-2); }
+.ranking-subtitulo { font-size: 18px; color: var(--tinta); margin-top: 18px; }
+.ranking-zero { margin: 0; font-size: 14px; color: var(--tinta-2); }
+.ranking-cuidado { margin: 16px 0 0; padding: 12px 14px; background: var(--papel); border-radius: var(--raio); font-size: 14px; color: var(--tinta-2); }
+.ranking-cuidado strong { color: var(--tinta); }
+
+.lista-ranking { list-style: none; margin: 4px 0 0; padding: 0; }
+.lista-ranking li { border-top: 1px solid var(--linha-2); }
+.lista-ranking li:first-child { border-top: 0; }
+.ranking-linha {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "foto nome valor" "foto trilha trilha";
+  gap: 4px 12px; align-items: center; padding: 10px 0; color: var(--tinta); text-decoration: none;
+}
+a.ranking-linha:hover { color: var(--tinta); }
+a.ranking-linha:hover strong { text-decoration: underline; }
+.ranking-foto { grid-area: foto; align-self: start; }
+.ranking-foto .foto { width: 40px; height: 50px; border-radius: 3px; background: var(--cinza-foto); }
+.ranking-nome { grid-area: nome; display: flex; flex-direction: column; min-width: 0; }
+.ranking-nome strong { font-size: 15px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ranking-nome .meta { font-size: 13px; color: var(--tinta-3); }
+.ranking-valor { grid-area: valor; font-size: 15px; font-weight: 700; white-space: nowrap; text-align: right; }
+.ranking-trilha { grid-area: trilha; position: relative; display: block; height: 12px; background: var(--linha-2); border-radius: 3px; }
+.ranking-barra { display: block; height: 100%; min-width: 2px; background: var(--destaque); border-radius: 3px; }
+.ranking-media { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--tinta); }
+@media (min-width: 760px) {
+  .ranking { padding: 24px 28px; }
+  .ranking-linha { grid-template-columns: 40px minmax(180px, 280px) minmax(0, 1fr) 120px; grid-template-areas: "foto nome trilha valor"; gap: 0 16px; }
+  .ranking-foto { align-self: center; }
+}
+.ranking-completo { margin-top: 16px; }
+.ranking-completo summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #c9ced6; border-radius: var(--raio); cursor: pointer; font-weight: 600; color: var(--destaque); }
+.ranking-completo[open] summary { margin-bottom: 8px; }
+/* Três links no topo: no celular pequeno, menos espaço entre eles para caberem numa linha só. */
+.topo nav a { white-space: nowrap; }
+@media (max-width: 420px) { .topo nav { gap: 0; } .topo nav a { padding: 0 7px; font-size: 14px; } .topo .marca { font-size: 22px; } }
+
+/* Escolha do tema do ranking: o tema em destaque dentro de uma frase, com a lista por cima. */
+.seletor-frase { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
+.frase-inicio { font-size: 15px; font-weight: 600; color: var(--tinta-3); }
+.frase-escolha { position: relative; display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; max-width: 100%; color: var(--marca-azul); border-bottom: 3px solid var(--marca-azul); padding-bottom: 2px; }
+.frase-texto { font-size: clamp(24px, 5.5vw, 34px); font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; }
+.frase-escolha select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.frase-escolha:focus-within { outline: 3px solid var(--destaque); outline-offset: 3px; }
+
+
