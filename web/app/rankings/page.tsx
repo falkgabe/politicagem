@@ -25,7 +25,7 @@ function slug(texto: string): string {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
-export default async function Rankings({ searchParams }: { searchParams: Promise<{ tema?: string; tipo?: string; estilo?: string }> }) {
+export default async function Rankings({ searchParams }: { searchParams: Promise<{ tema?: string; tipo?: string}> }) {
   const params = await searchParams;
   const tema: Tema = TEMAS.includes(params.tema as Tema) ? (params.tema as Tema) : "leis";
   const ano = await anoAtual();
@@ -36,7 +36,6 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
   // reembolsada viram "Passagens aéreas") e ordenamos do que a Câmara mais gastou para o que menos gastou.
   // Tipos de despesa: juntamos os que têm o mesmo nome legível (a passagem comprada pela Câmara e a
   // reembolsada viram "Passagens aéreas") e ordenamos do que a Câmara mais gastou para o que menos gastou.
-  const estilo = ["frase", "secoes", "barra"].includes(params.estilo ?? "") ? params.estilo! : "frase";
   const linhasCategoria = await categoriasDoAno(ano);
   const somaTipo = new Map<string, number>();
   for (const l of linhasCategoria) somaTipo.set(nomeCategoria(l.tipo_despesa), (somaTipo.get(nomeCategoria(l.tipo_despesa)) ?? 0) + l.total);
@@ -154,7 +153,7 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
         </p>
       </section>
 
-      <SeletorTema opcoes={opcoes} atual={atual} estilo={estilo} />
+      <SeletorTema opcoes={opcoes} atual={atual} />
 
       <section className="secao ranking" aria-labelledby="titulo-ranking">
         <h2 id="titulo-ranking">{textos.titulo}</h2>
