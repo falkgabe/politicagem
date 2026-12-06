@@ -1,9 +1,9 @@
 import { type Comparacao, type Sentido, veredito } from "@/lib/comparar";
 
 /**
- * Um indicador comparado com os outros deputados. Em cima, o número e um selo que diz, de relance,
- * se está acima, abaixo ou na média. Embaixo, uma linha do menor ao maior valor, com a média
- * marcada e o trecho entre a média e o deputado pintado na cor do selo.
+ * Um indicador comparado com a média. Em cima, o título em destaque, o número e um selo que diz,
+ * de relance, se está acima, abaixo ou na média. Embaixo, duas barras na mesma escala: a do deputado
+ * (na cor do selo) e a da média (cinza). Quem bate o olho vê qual é maior sem precisar ler eixo.
  */
 export function LinhaComparacao({
   rotulo,
@@ -11,9 +11,11 @@ export function LinhaComparacao({
   complemento,
   c,
   sentido,
-  media,
-  minimo,
-  maximo,
+  nome,
+  rotuloMedia,
+  textoMedia,
+  escala,
+  maior,
   leitura,
   centro,
 }: {
@@ -23,22 +25,26 @@ export function LinhaComparacao({
   complemento?: string;
   c: Comparacao;
   sentido: Sentido;
-  /** Rótulo da média, por exemplo "média 77,5". */
-  media: string;
-  minimo: string;
-  maximo: string;
+  /** Nome do deputado, na barra de cima. */
+  nome: string;
+  /** Nome da barra de baixo, por exemplo "Média da Câmara". */
+  rotuloMedia: string;
+  /** Valor da média já formatado, por exemplo "80,3 dias". */
+  textoMedia: string;
+  /** Valor que enche a barra inteira (por exemplo, o total de dias com votação). Sem ele, a maior das duas barras enche. */
+  escala?: number;
+  /** Uma linha sobre o maior valor da Câmara, por exemplo "O maior: 87 dias (106 deputados)". */
+  maior?: string;
   leitura: React.ReactNode;
   /** "mediana" quando a comparação usa a mediana. */
   centro?: string;
 }) {
   const v = veredito(c, sentido, centro);
-  const de = Math.min(c.posicaoValor, c.posicaoMedia);
-  const ate = Math.max(c.posicaoValor, c.posicaoMedia);
-  // O rótulo da média não pode sair da linha nas pontas.
-  const ancora = c.posicaoMedia < 12 ? "inicio" : c.posicaoMedia > 88 ? "fim" : "meio";
+  const topo = Math.max(escala ?? 0, c.valor, c.media, 1e-9);
+  const largura = (x: number) => `${Math.min(100, Math.max(0, (x / topo) * 100))}%`;
   return (
-    <div className={`comparacao tom-${v.tom}`}>
-      <div className="rotulo">{rotulo}</div>
+    <div className={`indicador tom-${v.tom}`}>
+      <h3 className="indicador-titulo">{rotulo}</h3>
       <div className="numero">
         <span className="valor">{valor}</span>
         {complemento && <span className="complemento">{complemento}</span>}
@@ -46,18 +52,23 @@ export function LinhaComparacao({
           <span aria-hidden="true">{c.relacao === "perto" ? "●" : c.relacao === "acima" ? "▲" : "▼"}</span> {v.texto}
         </span>
       </div>
-      <div className="trilho" aria-hidden="true">
-        <span className="base" />
-        <span className="diferenca" style={{ left: `${de}%`, width: `${ate - de}%` }} />
-        <span className={`marca-media ancora-${ancora}`} style={{ left: `${c.posicaoMedia}%` }}>
-          <span className="texto-media">{media}</span>
-        </span>
-        <span className="ponto" style={{ left: `${c.posicaoValor}%` }} />
+      <div className="par-barras" aria-hidden="true">
+        <div className="par-linha">
+          <span className="par-nome">{nome}</span>
+          <span className="par-trilha">
+            <span className="par-barra deputado" style={{ width: largura(c.valor) }} />
+          </span>
+          <span className="par-valor">{valor}</span>
+        </div>
+        <div className="par-linha">
+          <span className="par-nome">{rotuloMedia}</span>
+          <span className="par-trilha">
+            <span className="par-barra media" style={{ width: largura(c.media) }} />
+          </span>
+          <span className="par-valor">{textoMedia}</span>
+        </div>
       </div>
-      <div className="extremos" aria-hidden="true">
-        <span>{minimo}</span>
-        <span>{maximo}</span>
-      </div>
+      {maior && <p className="indicador-maior">{maior}</p>}
       <p className="leitura">{leitura}</p>
     </div>
   );
