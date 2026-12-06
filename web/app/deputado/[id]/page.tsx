@@ -476,7 +476,10 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
           <p className="explica" style={{ color: "var(--tinta-2)", fontSize: 15 }}>
             Total em {anoGastos}: <strong style={{ color: "var(--tinta)" }}>{formatarReaisCurto(totalAno)}</strong>.
             Média dos deputados de {nomeUfDep}: <strong style={{ color: "var(--tinta)" }}>{formatarReaisCurto(mediaLinha)} por mês</strong>.
-            {anoGastos === ano && " O ano ainda não acabou: os dois últimos meses ainda recebem notas e aparecem como incompletos."}
+            {anoGastos === ano &&
+              (ano === new Date().getFullYear()
+                ? " O ano ainda não acabou: os dois últimos meses ainda recebem notas e aparecem como incompletos."
+                : " Os dois últimos meses ainda recebem notas e aparecem como incompletos.")}
           </p>
           {mesesComparaveis.length > 0 && (
             <p className="resumo-meses">

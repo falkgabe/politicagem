@@ -19,7 +19,10 @@ Exemplos:
 from __future__ import annotations
 
 import argparse
+import zipfile
 from datetime import date, datetime, timezone
+
+import httpx
 
 from . import arquivos_anuais, banco, deputados, despesas, fontes, instagram, perfil, tse
 
@@ -27,6 +30,30 @@ PRIMEIRO_ANO_DESPESAS = 2008
 # Início da legislatura atual (57ª, 2023-2027): proposições apresentadas desde então mudam de
 # situação com frequência, então são recarregadas toda noite.
 INICIO_LEGISLATURA_ATUAL = 2023
+
+
+def _ainda_nao_publicado(erro: BaseException, ano: int) -> bool:
+    """Arquivo do ano corrente que a Câmara ainda não publicou (comum nos primeiros dias do ano).
+
+    Só vale para o ano corrente: um arquivo de ano passado sumido é erro de verdade.
+    """
+    if ano != date.today().year:
+        return False
+    if isinstance(erro, httpx.HTTPStatusError):
+        return erro.response.status_code == 404
+    # Sem o arquivo, o endereço das cotas pode devolver uma página em vez do .zip.
+    return isinstance(erro, zipfile.BadZipFile)
+
+
+def _por_ano(nome: str, anos: list[int], carregar) -> None:
+    """Roda `carregar(ano)` para cada ano, pulando o ano corrente se o arquivo ainda não existir."""
+    for ano in anos:
+        try:
+            carregar(ano)
+        except Exception as erro:
+            if not _ainda_nao_publicado(erro, ano):
+                raise
+            print(f"{nome} {ano}: a Câmara ainda não publicou o arquivo deste ano; pulado")
 
 
 def _anos(texto: str) -> list[int]:
@@ -82,17 +109,20 @@ def _sigepa_da_api(ano: int, linhas_csv: list[tuple]) -> list[tuple]:
 
 
 def cmd_despesas(con, anos: list[int]) -> None:
-    for ano in anos:
-        with banco.execucao(con, f"despesas_{ano}") as info:
-            csv_bytes = fontes.ler_zip_unico(fontes.baixar(fontes.url_despesas(ano), timeout=300))
-            sigepa_da_api = ano >= despesas.PRIMEIRO_ANO_SIGEPA_DA_API
-            linhas = list(despesas.linhas(csv_bytes, ano, sem_sigepa=sigepa_da_api))
-            if sigepa_da_api:
-                extras = _sigepa_da_api(ano, linhas)
-                print(f"despesas {ano}: {len(extras)} passagens SIGEPA vindas da API")
-                linhas += extras
-            info["linhas"] = banco.substituir_despesas_do_ano(con, ano, linhas, despesas.COLUNAS)
-        print(f"despesas {ano}: {info['linhas']} linhas")
+    _por_ano("despesas", anos, lambda ano: _despesas_do_ano(con, ano))
+
+
+def _despesas_do_ano(con, ano: int) -> None:
+    with banco.execucao(con, f"despesas_{ano}") as info:
+        csv_bytes = fontes.ler_zip_unico(fontes.baixar(fontes.url_despesas(ano), timeout=300))
+        sigepa_da_api = ano >= despesas.PRIMEIRO_ANO_SIGEPA_DA_API
+        linhas = list(despesas.linhas(csv_bytes, ano, sem_sigepa=sigepa_da_api))
+        if sigepa_da_api:
+            extras = _sigepa_da_api(ano, linhas)
+            print(f"despesas {ano}: {len(extras)} passagens SIGEPA vindas da API")
+            linhas += extras
+        info["linhas"] = banco.substituir_despesas_do_ano(con, ano, linhas, despesas.COLUNAS)
+    print(f"despesas {ano}: {info['linhas']} linhas")
 
 
 def cmd_perfis(con) -> None:
@@ -121,50 +151,59 @@ def cmd_perfis(con) -> None:
 
 
 def cmd_presencas(con, anos: list[int]) -> None:
+    _por_ano("presenças", anos, lambda ano: _presencas_do_ano(con, ano))
+
+
+def _presencas_do_ano(con, ano: int) -> None:
     a = arquivos_anuais
-    for ano in anos:
-        with banco.execucao(con, f"presencas_{ano}") as info:
-            n_ev = banco.substituir_ano(con, "eventos", ano, a.COLUNAS_EVENTOS,
-                                        a.linhas_eventos(a.baixar("eventos", ano), ano), chave="id")
-            banco.substituir_ano(con, "eventos_orgaos", ano, a.COLUNAS_EVENTOS_ORGAOS,
-                                 a.linhas_eventos_orgaos(a.baixar("eventosOrgaos", ano), ano))
-            n_pr = banco.substituir_ano(con, "eventos_presencas", ano, a.COLUNAS_PRESENCAS,
-                                        a.linhas_presencas(a.baixar("eventosPresencaDeputados", ano), ano))
-            info["linhas"] = n_ev + n_pr
-        print(f"presenças {ano}: {n_ev} eventos, {n_pr} presenças")
+    with banco.execucao(con, f"presencas_{ano}") as info:
+        n_ev = banco.substituir_ano(con, "eventos", ano, a.COLUNAS_EVENTOS,
+                                    a.linhas_eventos(a.baixar("eventos", ano), ano), chave="id")
+        banco.substituir_ano(con, "eventos_orgaos", ano, a.COLUNAS_EVENTOS_ORGAOS,
+                             a.linhas_eventos_orgaos(a.baixar("eventosOrgaos", ano), ano))
+        n_pr = banco.substituir_ano(con, "eventos_presencas", ano, a.COLUNAS_PRESENCAS,
+                                    a.linhas_presencas(a.baixar("eventosPresencaDeputados", ano), ano))
+        info["linhas"] = n_ev + n_pr
+    print(f"presenças {ano}: {n_ev} eventos, {n_pr} presenças")
 
 
 def cmd_proposicoes(con, anos: list[int]) -> None:
+    _por_ano("proposições", anos, lambda ano: _proposicoes_do_ano(con, ano))
+
+
+def _proposicoes_do_ano(con, ano: int) -> None:
     a = arquivos_anuais
-    for ano in anos:
-        with banco.execucao(con, f"proposicoes_{ano}") as info:
-            n_p = banco.substituir_ano(con, "proposicoes", ano, a.COLUNAS_PROPOSICOES,
-                                       a.linhas_proposicoes(a.baixar("proposicoes", ano), ano), chave="id")
-            n_a = banco.substituir_ano(con, "proposicoes_autores", ano, a.COLUNAS_AUTORES,
-                                       a.linhas_autores(a.baixar("proposicoesAutores", ano), ano))
-            info["linhas"] = n_p + n_a
-        print(f"proposições {ano}: {n_p} proposições, {n_a} autorias")
+    with banco.execucao(con, f"proposicoes_{ano}") as info:
+        n_p = banco.substituir_ano(con, "proposicoes", ano, a.COLUNAS_PROPOSICOES,
+                                   a.linhas_proposicoes(a.baixar("proposicoes", ano), ano), chave="id")
+        n_a = banco.substituir_ano(con, "proposicoes_autores", ano, a.COLUNAS_AUTORES,
+                                   a.linhas_autores(a.baixar("proposicoesAutores", ano), ano))
+        info["linhas"] = n_p + n_a
+    print(f"proposições {ano}: {n_p} proposições, {n_a} autorias")
 
 
 def cmd_votacoes(con, anos: list[int]) -> None:
     """Votações nominais do plenário: votos de cada deputado e orientação das bancadas."""
-    a = arquivos_anuais
-    for ano in anos:
-        with banco.execucao(con, f"votacoes_{ano}") as info:
-            votacoes = a.baixar("votacoes", ano)
-            plenario = a.ids_votacoes_plenario(votacoes)
-            n_v = banco.substituir_ano(con, "votacoes", ano, a.COLUNAS_VOTACOES,
-                                       a.linhas_votacoes(votacoes, a.baixar("votacoesProposicoes", ano), ano), chave="id")
-            del votacoes
-            n_o = banco.substituir_ano(con, "votacoes_orientacoes", ano, a.COLUNAS_ORIENTACOES,
-                                       a.linhas_orientacoes(a.baixar("votacoesOrientacoes", ano), plenario, ano))
-            n_d = banco.substituir_ano(con, "votacoes_votos", ano, a.COLUNAS_VOTOS,
-                                       a.linhas_votos(a.baixar("votacoesVotos", ano), plenario, ano))
-            info["linhas"] = n_v + n_o + n_d
-        print(f"votações {ano}: {n_v} do plenário, {n_d} votos, {n_o} orientações")
+    _por_ano("votações", anos, lambda ano: _votacoes_do_ano(con, ano))
     with con.cursor() as cur:
         cur.execute("select pg_size_pretty(pg_database_size(current_database()))")
         print("tamanho do banco:", cur.fetchone()[0])
+
+
+def _votacoes_do_ano(con, ano: int) -> None:
+    a = arquivos_anuais
+    with banco.execucao(con, f"votacoes_{ano}") as info:
+        votacoes = a.baixar("votacoes", ano)
+        plenario = a.ids_votacoes_plenario(votacoes)
+        n_v = banco.substituir_ano(con, "votacoes", ano, a.COLUNAS_VOTACOES,
+                                   a.linhas_votacoes(votacoes, a.baixar("votacoesProposicoes", ano), ano), chave="id")
+        del votacoes
+        n_o = banco.substituir_ano(con, "votacoes_orientacoes", ano, a.COLUNAS_ORIENTACOES,
+                                   a.linhas_orientacoes(a.baixar("votacoesOrientacoes", ano), plenario, ano))
+        n_d = banco.substituir_ano(con, "votacoes_votos", ano, a.COLUNAS_VOTOS,
+                                   a.linhas_votos(a.baixar("votacoesVotos", ano), plenario, ano))
+        info["linhas"] = n_v + n_o + n_d
+    print(f"votações {ano}: {n_v} do plenário, {n_d} votos, {n_o} orientações")
 
 
 def cmd_patrimonio(con, anos: list[int]) -> None:
@@ -267,6 +306,29 @@ def cmd_instagram(con, modo: str, id_deputado: int | None) -> None:
     print(f"publicado: {nome} ({partido}-{uf}), rodada {ciclo}, posição {posicao}")
 
 
+def rodar_etapas(con, etapas) -> list[str]:
+    """Roda cada etapa do diário por conta própria: uma que falha não impede as seguintes.
+
+    Devolve o nome das que falharam (o erro de cada uma fica no log, sem a senha do banco).
+    """
+    import sys
+    import traceback
+
+    falhas = []
+    for nome, etapa in etapas:
+        try:
+            etapa()
+        except Exception:
+            try:
+                con.rollback()
+            except Exception:
+                pass  # conexão perdida: as próximas etapas vão falhar e aparecer no log também
+            falhas.append(nome)
+            print(f"ERRO na etapa {nome}; seguindo para a próxima.", file=sys.stderr)
+            print(banco.ocultar(traceback.format_exc()), file=sys.stderr)
+    return falhas
+
+
 def main() -> None:
     p = argparse.ArgumentParser(prog="politicagem_ingest")
     sub = p.add_subparsers(dest="comando", required=True)
@@ -319,16 +381,23 @@ def main() -> None:
             cmd_instagram(con, args.modo, args.deputado)
         elif args.comando == "diario":
             cmd_migrar(con)
-            cmd_deputados(con)
-            cmd_despesas(con, recentes)
-            cmd_presencas(con, recentes)
-            cmd_proposicoes(con, list(range(INICIO_LEGISLATURA_ATUAL, ano_atual + 1)))
-            cmd_perfis(con)
-            cmd_votacoes(con, recentes)
-            cmd_resumos(con)
+            etapas = [
+                ("deputados", lambda: cmd_deputados(con)),
+                ("despesas", lambda: cmd_despesas(con, recentes)),
+                ("presenças", lambda: cmd_presencas(con, recentes)),
+                ("proposições", lambda: cmd_proposicoes(con, list(range(INICIO_LEGISLATURA_ATUAL, ano_atual + 1)))),
+                ("perfis", lambda: cmd_perfis(con)),
+                ("votações", lambda: cmd_votacoes(con, recentes)),
+                # Os resumos rodam mesmo se algo acima falhou: recalculam com o que já está no banco.
+                ("resumos", lambda: cmd_resumos(con)),
+            ]
             # Aos domingos, atualiza os bens da eleição geral mais recente (o TSE ainda corrige os arquivos).
             if datetime.now(timezone.utc).weekday() == 6:
-                cmd_patrimonio(con, [max(a for a in tse.ELEICOES_GERAIS if a <= ano_atual)])
+                eleicao = max(a for a in tse.ELEICOES_GERAIS if a <= ano_atual)
+                etapas.append(("patrimônio", lambda: cmd_patrimonio(con, [eleicao])))
+            falhas = rodar_etapas(con, etapas)
+            if falhas:
+                raise SystemExit(f"o diário terminou com {len(falhas)} etapa(s) com erro: {', '.join(falhas)}")
 
 
 def executar() -> None:
