@@ -23,7 +23,7 @@ const CURVA = 22; // altura das curvas de separação e de fusão
 const MARGEM_ESQ = 46;
 const MARGEM_DIR = 34;
 
-function yDoAno(ano: number): number {
+function yBase(ano: number): number {
   let y = TOPO;
   for (let i = 0; i < ESCALA.length; i++) {
     const [inicio, px] = ESCALA[i];
@@ -34,7 +34,7 @@ function yDoAno(ano: number): number {
   return y;
 }
 
-function anoDoY(y: number): number {
+function anoBase(y: number): number {
   let atual = TOPO;
   for (let i = 0; i < ESCALA.length; i++) {
     const [inicio, px] = ESCALA[i];
@@ -54,11 +54,109 @@ function curva(x1: number, y1: number, x2: number, y2: number): string {
 
 const MARCAS_DE_ANO = [1922, 1945, 1965, 1979, 1990, 2000, 2010, 2020];
 
-export function CascataPartidos({ linhas, momentos, anoFinal }: Props) {
+/**
+ * A linhagem de um partido: ele, os partidos de onde saiu (e assim por diante) e os que entraram nele.
+ * Dos partidos de onde ele saiu, só entram os que se juntaram a eles antes da separação.
+ */
+function linhagem(id: string, todas: LinhaDesenho[]): Set<string> {
+  const porId = new Map(todas.map((l) => [l.id, l]));
+  const ids = new Set<string>();
+  const incluir = (atual: string, ate: number) => {
+    const l = porId.get(atual);
+    if (!l || ids.has(atual)) return;
+    ids.add(atual);
+    for (const o of l.origem ?? []) incluir(o.de, l.inicio);
+    for (const outra of todas) {
+      if (outra.destino?.para === atual && (outra.fim ?? Infinity) <= ate) incluir(outra.id, outra.inicio);
+    }
+  };
+  incluir(id, Infinity);
+  return ids;
+}
+
+// Nomes femininos (a UDN, a ARENA, a Rede...), para os artigos das frases saírem certos.
+const FEMININOS = new Set(["UDN", "ARENA", "Rede", "Missão", "União"]);
+const fem = (sigla: string) => FEMININOS.has(sigla);
+const o = (sigla: string) => `${fem(sigla) ? "a" : "o"} ${sigla}`;
+const O = (sigla: string) => `${fem(sigla) ? "A" : "O"} ${sigla}`;
+const doP = (sigla: string) => `${fem(sigla) ? "da" : "do"} ${sigla}`;
+const aoP = (sigla: string) => `${fem(sigla) ? "à" : "ao"} ${sigla}`;
+
+/** Os acontecimentos de uma linhagem, ano a ano, escritos a partir dos próprios dados. */
+function momentosDaLinhagem(linhas: LinhaDesenho[]): Momento[] {
+  const porId = new Map(linhas.map((l) => [l.id, l]));
+  const nomeEm = (l: LinhaDesenho, ano: number) => [...l.nomes].reverse().find((n) => n.ano <= ano) ?? l.nomes[0];
+  const porAno = new Map<number, string[]>();
+  const anotar = (ano: number, frase: string) => porAno.set(ano, [...(porAno.get(ano) ?? []), frase]);
+  for (const l of linhas) {
+    const primeiro = l.nomes[0].sigla;
+    const cisao = l.origem?.find((x) => x.tipo === "cisao" && porId.has(x.de));
+    const refundacao = l.origem?.find((x) => x.tipo === "refundacao" && porId.has(x.de));
+    if (cisao) anotar(l.inicio, `Um grupo sai ${doP(nomeEm(porId.get(cisao.de)!, l.inicio).sigla)} e funda ${o(primeiro)}.`);
+    else if (refundacao) anotar(l.inicio, `${O(primeiro)} é ${fem(primeiro) ? "refundada" : "refundado"}, sem ligação legal com o antigo.`);
+    else if (l.origem?.some((x) => x.tipo === "migracao" && porId.has(x.de))) anotar(l.inicio, `Nasce ${o(primeiro)}, para onde vão políticos dos partidos extintos.`);
+    else anotar(l.inicio, `É ${fem(primeiro) ? "fundada" : "fundado"} ${o(primeiro)}.`);
+    l.nomes.slice(1).forEach((n, i) => anotar(n.ano, `${O(l.nomes[i].sigla)} passa a se chamar ${n.sigla}.`));
+    if (l.destino && l.fim !== null) {
+      const alvo = porId.get(l.destino.para);
+      const sigla = nomeEm(l, l.fim).sigla;
+      if (l.destino.tipo === "extincao") anotar(l.fim, `O AI-2 extingue ${o(sigla)}, como todos os partidos.`);
+      else if (alvo && l.destino.tipo === "fusao") anotar(l.fim, `${O(sigla)} se funde com ${o(nomeEm(alvo, l.fim - 1).sigla)}.`);
+      else if (alvo) anotar(l.fim, `${O(sigla)} é ${fem(sigla) ? "incorporada" : "incorporado"} ${aoP(nomeEm(alvo, l.fim).sigla)}.`);
+    }
+  }
+  return [...porAno.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([ano, frases]) => ({ ano, titulo: "", texto: frases.join(" ") }));
+}
+
+/** Endereço da página com o partido escolhido, para dar para compartilhar. */
+function slugPartido(l: LinhaDesenho): string {
+  return l.nomes[l.nomes.length - 1].sigla.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+export function CascataPartidos({ linhas: todas, momentos, anoFinal }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const [largura, setLargura] = useState(360);
   const [ano, setAno] = useState(1922);
   const [escolhida, setEscolhida] = useState<string | null>(null);
+  const [filtro, setFiltro] = useState<string>("");
+
+  // Os partidos que dá para escolher: os que têm deputado hoje, em ordem alfabética.
+  const opcoes = useMemo(
+    () => todas
+      .filter((l) => l.fim === null && !l.semDeputados)
+      .sort((a, b) => a.nomes[a.nomes.length - 1].sigla.localeCompare(b.nomes[b.nomes.length - 1].sigla, "pt-BR")),
+    [todas],
+  );
+  const linhas = useMemo(() => {
+    if (!filtro) return todas;
+    const ids = linhagem(filtro, todas);
+    return todas.filter((l) => ids.has(l.id));
+  }, [filtro, todas]);
+
+  // Com filtro, o desenho começa no ano da linha mais antiga daquela história, sem espaço vazio em cima.
+  const anoInicial = filtro ? Math.min(...linhas.map((l) => l.inicio)) : 1922;
+  const desloc = yBase(anoInicial) - TOPO;
+  const yDoAno = (a: number) => yBase(a) - desloc;
+  const anoDoY = (y: number) => anoBase(y + desloc);
+
+  // Abre já filtrado quando o endereço traz ?partido=pt.
+  useEffect(() => {
+    const pedido = new URLSearchParams(window.location.search).get("partido");
+    const achado = pedido ? opcoes.find((l) => slugPartido(l) === pedido.toLowerCase()) : null;
+    if (achado) setFiltro(achado.id);
+  }, [opcoes]);
+
+  const filtrar = (id: string) => {
+    setFiltro(id);
+    setEscolhida(null);
+    const url = new URL(window.location.href);
+    const l = opcoes.find((o) => o.id === id);
+    if (l) url.searchParams.set("partido", slugPartido(l));
+    else url.searchParams.delete("partido");
+    window.history.replaceState(null, "", url.toString());
+  };
 
   // A largura do desenho acompanha a tela; o texto continua do mesmo tamanho.
   useEffect(() => {
@@ -82,7 +180,7 @@ export function CascataPartidos({ linhas, momentos, anoFinal }: Props) {
       const topoNaPagina = topo + window.scrollY;
       const leitura = Math.min(window.innerHeight * 0.55, topoNaPagina);
       const y = leitura - topo;
-      setAno(Math.max(1922, Math.min(anoFinal + 0.99, anoDoY(y))));
+      setAno(Math.max(anoInicial, Math.min(anoFinal + 0.99, anoBase(y + desloc))));
     };
     atualizar();
     window.addEventListener("scroll", atualizar, { passive: true });
@@ -91,14 +189,26 @@ export function CascataPartidos({ linhas, momentos, anoFinal }: Props) {
       window.removeEventListener("scroll", atualizar);
       window.removeEventListener("resize", atualizar);
     };
-  }, [anoFinal]);
+  }, [anoFinal, anoInicial, desloc]);
 
-  const colunas = useMemo(() => {
-    const todas = linhas.map((l) => l.coluna);
-    return { min: Math.min(...todas), max: Math.max(...todas) };
-  }, [linhas]);
-  const passo = (largura - MARGEM_ESQ - MARGEM_DIR) / Math.max(1, colunas.max - colunas.min);
-  const x = (coluna: number) => MARGEM_ESQ + (coluna - colunas.min) * passo;
+  // Sem filtro, cada coluna tem o seu lugar na largura. Com filtro, as poucas colunas que sobram
+  // ficam lado a lado, na mesma ordem, centralizadas e com espaço maior entre elas.
+  const posicao = useMemo(() => {
+    const util = largura - MARGEM_ESQ - MARGEM_DIR;
+    if (!filtro) {
+      const cols = todas.map((l) => l.coluna);
+      const min = Math.min(...cols);
+      const passo = util / Math.max(1, Math.max(...cols) - min);
+      return { passo, x: (c: number) => MARGEM_ESQ + (c - min) * passo };
+    }
+    const cols = [...new Set(linhas.map((l) => l.coluna))].sort((a, b) => a - b);
+    const passo = cols.length > 1 ? Math.min(64, util / (cols.length - 1)) : util;
+    const inicio = MARGEM_ESQ + (util - passo * (cols.length - 1)) / 2;
+    const indice = new Map(cols.map((c, i) => [c, i]));
+    return { passo, x: (c: number) => inicio + (indice.get(c) ?? 0) * passo };
+  }, [filtro, todas, linhas, largura]);
+  const passo = posicao.passo;
+  const x = posicao.x;
   const yHoje = yDoAno(anoFinal + 1);
   const altura = yHoje + 110;
   const porId = useMemo(() => new Map(linhas.map((l) => [l.id, l])), [linhas]);
@@ -179,15 +289,54 @@ export function CascataPartidos({ linhas, momentos, anoFinal }: Props) {
       });
     }
     return { troncos, ligacoes, gotas, fins, rotulos };
-  }, [linhas, porId, passo, anoFinal]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [linhas, porId, posicao, anoFinal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const vivas = linhas.filter((l) => l.fim === null);
-  const momento = [...momentos].reverse().find((m) => m.ano <= Math.floor(ano)) ?? momentos[0];
+  // Com um partido escolhido, a legenda conta só a história dele.
+  const momentosVisiveis = useMemo(() => {
+    if (!filtro) return momentos;
+    const lista = momentosDaLinhagem(linhas);
+    const escolhido = linhas.find((l) => l.id === filtro);
+    if (escolhido && escolhido.deputados !== null) {
+      const n = escolhido.deputados;
+      lista.push({ ano: anoFinal, titulo: "Hoje", texto: `${O(escolhido.nomes[escolhido.nomes.length - 1].sigla)} tem ${n} ${n === 1 ? "deputado" : "deputados"} na Câmara.` });
+    }
+    return lista;
+  }, [filtro, linhas, momentos, anoFinal]);
+  const momento =
+    [...momentosVisiveis].reverse().find((m) => m.ano <= Math.floor(ano)) ??
+    { ano: momentosVisiveis[0]?.ano ?? 1922, titulo: "Antes de tudo", texto: `Role para baixo: a história começa em ${momentosVisiveis[0]?.ano ?? 1922}.` };
   const linhaEscolhida = escolhida ? porId.get(escolhida) : null;
   const yLeitura = yDoAno(ano);
   const anoMostrado = Math.min(Math.floor(ano), anoFinal);
 
+  const filtrada = filtro ? porId.get(filtro) : null;
+
   return (
+    <>
+    <div className="cascata-filtro seletor-frase">
+      <span className="frase-inicio">Mostrar a história de</span>
+      <label className="frase-escolha">
+        <span className="frase-texto">
+          {filtrada ? filtrada.nomes[filtrada.nomes.length - 1].nome : "todos os partidos"}
+        </span>
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="3" /></svg>
+        <select value={filtro} aria-label="Partido" onChange={(e) => filtrar(e.target.value)}>
+          <option value="">Todos os partidos</option>
+          {opcoes.map((l) => {
+            const atual = l.nomes[l.nomes.length - 1];
+            return (
+              <option key={l.id} value={l.id}>
+                {atual.sigla === atual.nome ? atual.nome : `${atual.sigla} · ${atual.nome}`}
+              </option>
+            );
+          })}
+        </select>
+      </label>
+      {filtrada && (
+        <button type="button" className="cascata-limpar" onClick={() => filtrar("")}>Ver todos os partidos</button>
+      )}
+    </div>
     <div className="cascata">
       <div className="cascata-legenda" aria-live="polite">
         {linhaEscolhida ? (
@@ -226,12 +375,14 @@ export function CascataPartidos({ linhas, momentos, anoFinal }: Props) {
           aria-label="Árvore dos partidos de 1922 até hoje. A lista abaixo do desenho traz as mesmas informações em texto."
         >
           {/* Faixa do bipartidarismo */}
-          <rect x={0} y={yDoAno(1965)} width={largura} height={yDoAno(1980) - yDoAno(1965)} className="cascata-faixa" />
+          {anoInicial < 1980 && (<>
+          <rect x={0} y={yDoAno(Math.max(1965, anoInicial))} width={largura} height={yDoAno(1980) - yDoAno(Math.max(1965, anoInicial))} className="cascata-faixa" />
           <text x={largura - 6} y={yDoAno(1965) + 16} className="cascata-faixa-texto" textAnchor="end">AI-2: partidos extintos</text>
           <text x={largura - 6} y={yDoAno(1966) + 16} className="cascata-faixa-texto" textAnchor="end">Só ARENA e MDB</text>
+          </>)}
 
           {/* Anos */}
-          {MARCAS_DE_ANO.map((a) => (
+          {[...new Set([anoInicial, ...MARCAS_DE_ANO.filter((a) => a > anoInicial + 3)])].map((a) => (
             <g key={a}>
               <line x1={MARGEM_ESQ - 8} x2={largura} y1={yDoAno(a)} y2={yDoAno(a)} className="cascata-grade" />
               <text x={0} y={yDoAno(a) + 4} className="cascata-eixo">{a}</text>
@@ -313,5 +464,6 @@ export function CascataPartidos({ linhas, momentos, anoFinal }: Props) {
         </svg>
       </div>
     </div>
+    </>
   );
 }
