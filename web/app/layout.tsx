@@ -31,6 +31,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
             </Link>
             <nav aria-label="Principal">
               <Link href="/">Deputados</Link>
+              <Link href="/partidos">Partidos</Link>
               <Link href="/rankings">Rankings</Link>
               <Link href="/sobre">Como ler</Link>
             </nav>
