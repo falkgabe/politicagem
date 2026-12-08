@@ -431,3 +431,6 @@ a.ranking-linha:hover strong { text-decoration: underline; }
   .cascata-texto { font-size: 15px; margin-top: 8px; }
   .cascata-desenho { margin-top: 0; }
 }
+/* Filtro por partido acima da árvore (usa o mesmo estilo de frase do seletor dos rankings). */
+.cascata-filtro { margin-top: 0; }
+.cascata-limpar { align-self: flex-start; margin-top: 8px; min-height: 36px; padding: 0 12px; border: 1px solid #c9ced6; border-radius: var(--raio); background: var(--branco); font: inherit; font-size: 13px; color: var(--destaque); cursor: pointer; }
