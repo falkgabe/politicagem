@@ -351,3 +351,83 @@ a.ranking-linha:hover strong { text-decoration: underline; }
 .frase-escolha:focus-within { outline: 3px solid var(--destaque); outline-offset: 3px; }
 
 
+
+/* Quatro links no topo: no celular, o menu desce para uma segunda linha e rola de lado se precisar. */
+@media (max-width: 560px) {
+  .topo .recipiente { flex-wrap: wrap; gap: 0; min-height: 0; padding-top: 8px; }
+  .topo nav { width: 100%; overflow-x: auto; scrollbar-width: none; margin: 0 -7px; }
+  .topo nav::-webkit-scrollbar { display: none; }
+  .topo nav a { min-height: 40px; }
+}
+
+/* Partidos: a árvore (cascata) que se preenche ao rolar a página. */
+.pagina-partidos { display: flex; flex-direction: column; gap: 16px; }
+.cascata-chave { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--tinta-3); }
+.cascata-chave li { display: inline-flex; align-items: center; gap: 6px; }
+.cascata-chave-linha { stroke: var(--marca-azul); stroke-width: 2.5; }
+.cascata-chave-linha.tracejado { stroke-dasharray: 5 4; }
+.cascata-chave-linha.pontilhada { stroke-dasharray: 1.5 4; stroke-linecap: round; stroke-width: 2; }
+.cascata { position: relative; }
+.cascata-legenda {
+  position: sticky; top: 60px; z-index: 5; margin: 0 -16px; padding: 10px 16px 12px; min-height: 104px;
+  background: rgba(247, 247, 244, .96); border-bottom: 1px solid var(--linha); backdrop-filter: blur(4px);
+}
+@media (max-width: 560px) { .cascata-legenda { top: 74px; } }
+.cascata-legenda-topo { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.cascata-ano { font-size: 30px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; color: var(--marca-azul); font-variant-numeric: tabular-nums; }
+.cascata-titulo { margin: 0; font-size: 16px; font-weight: 700; color: var(--tinta); }
+.cascata-texto { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: var(--tinta-2); max-width: 60ch; }
+.cascata-fechar { margin-left: auto; min-height: 36px; padding: 0 12px; border: 1px solid #c9ced6; border-radius: var(--raio); background: var(--branco); font: inherit; font-size: 13px; color: var(--destaque); cursor: pointer; }
+.cascata-desenho { width: 100%; max-width: 720px; margin: 8px auto 0; }
+.cascata-desenho svg { display: block; overflow: visible; }
+.cascata-faixa { fill: #eceef1; }
+.cascata-faixa-texto { font-size: 11px; font-weight: 600; fill: var(--tinta-3); }
+.cascata-grade { stroke: var(--linha-2); stroke-width: 1; }
+.cascata-eixo { font-size: 11px; fill: var(--tinta-3); font-variant-numeric: tabular-nums; }
+.cascata-eixo-hoje { font-weight: 700; fill: var(--tinta); }
+.cascata-tronco, .cascata-ligacao { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+.cascata-tronco.tracejado { stroke-dasharray: 5 4; stroke-linecap: butt; }
+.cascata-ligacao.pontilhada { stroke-dasharray: 1.5 4; stroke-width: 2; }
+.cascata-camada-base .cascata-tronco, .cascata-camada-base .cascata-ligacao { stroke: #cdd2da; }
+.cascata-camada-lido .cascata-tronco, .cascata-camada-lido .cascata-ligacao { stroke: var(--marca-azul); }
+.cascata-camada-lido .fraca { stroke: #8d95a3; }
+.cascata-camada-lido .escolhida { stroke-width: 4.5; }
+.cascata-gota { fill: var(--marca-azul); }
+.cascata-camada-base .cascata-gota { fill: #cdd2da; }
+.cascata-gota.novo, .cascata-foz.novo { fill: var(--marca-amarelo); stroke: var(--marca-azul); stroke-width: 2; }
+.cascata-fim { stroke: #8d95a3; stroke-width: 2; }
+.cascata-camada-lido .cascata-fim { stroke: var(--tinta-2); }
+.cascata-leitura { stroke: var(--marca-verde); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.cascata-rotulo { font-size: 10.5px; fill: #9aa1ad; paint-order: stroke; stroke: var(--papel); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.cascata-rotulo.principal { font-size: 11.5px; font-weight: 700; }
+.cascata-rotulo.lido { fill: var(--tinta-2); }
+.cascata-rotulo.principal.lido { fill: var(--marca-azul); }
+.cascata-faixa ~ .cascata-rotulo { stroke: #eceef1; }
+.cascata-foz { fill: var(--marca-azul); }
+.cascata-foz.fraca { fill: var(--papel); stroke: #8d95a3; stroke-width: 2; }
+.cascata-rotulo-hoje { font-size: 11.5px; font-weight: 700; fill: var(--tinta); }
+.cascata-rotulo-hoje.novo { fill: var(--marca-azul); }
+.cascata-rotulo-hoje.fraca { fill: #8d95a3; font-weight: 400; }
+.cascata-toque { fill: transparent; cursor: pointer; }
+
+.lista-partidos { list-style: none; margin: 8px 0 0; padding: 0; }
+.lista-partidos li { padding: 14px 0; border-top: 1px solid var(--linha-2); display: flex; flex-direction: column; gap: 4px; }
+.lista-partidos li:first-child { border-top: 0; }
+.partido-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.partido-topo strong { font-size: 17px; }
+.partido-deputados { font-size: 14px; font-weight: 700; color: var(--marca-azul); white-space: nowrap; }
+.partido-selo { align-self: flex-start; padding: 2px 8px; border-radius: 4px; background: var(--marca-amarelo); color: var(--marca-azul); font-size: 12px; font-weight: 700; }
+.partido-caminho { margin: 0; font-size: 14px; font-weight: 600; color: var(--tinta-2); }
+.partido-nota { margin: 0; font-size: 14px; color: var(--tinta-2); max-width: 70ch; }
+.partido-meta { margin: 0; font-size: 13px; color: var(--tinta-3); }
+.partidos-fontes-titulo { font-size: 17px; margin-top: 16px; }
+/* No computador, a história fica numa coluna fixa à esquerda e o desenho à direita. */
+@media (min-width: 960px) {
+  .cascata { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 40px; align-items: start; }
+  .cascata-legenda { top: 96px; margin: 8px 0 0; padding: 18px 20px; min-height: 0; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); }
+  .cascata-ano { font-size: 44px; }
+  .cascata-legenda-topo { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .cascata-fechar { margin-left: 0; }
+  .cascata-texto { font-size: 15px; margin-top: 8px; }
+  .cascata-desenho { margin-top: 0; }
+}
