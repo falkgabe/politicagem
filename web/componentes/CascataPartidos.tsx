@@ -71,13 +71,17 @@ export function CascataPartidos({ linhas, momentos, anoFinal }: Props) {
     return () => obs.disconnect();
   }, []);
 
-  // O ano "lido" é o que está na altura de 55% da tela.
+  // O ano "lido" é o que está na altura da linha de leitura.
   useEffect(() => {
     const atualizar = () => {
       const el = caixa.current;
       if (!el) return;
       const topo = el.getBoundingClientRect().top;
-      const y = window.innerHeight * 0.55 - topo;
+      // A linha de leitura fica a 55% da altura da tela; em telas altas, em que o desenho já começa acima
+      // disso com a página no topo, ela sobe para o começo do desenho. Assim a leitura sempre começa em 1922.
+      const topoNaPagina = topo + window.scrollY;
+      const leitura = Math.min(window.innerHeight * 0.55, topoNaPagina);
+      const y = leitura - topo;
       setAno(Math.max(1922, Math.min(anoFinal + 0.99, anoDoY(y))));
     };
     atualizar();
