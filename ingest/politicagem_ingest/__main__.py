@@ -6,6 +6,7 @@ Exemplos:
     python -m politicagem_ingest despesas --anos 2025-2026
     python -m politicagem_ingest perfis
     python -m politicagem_ingest presencas --anos 2023-2026
+    python -m politicagem_ingest frequencia --anos 2019-2026   # presença oficial com faltas justificadas
     python -m politicagem_ingest proposicoes --anos 2019-2026
     python -m politicagem_ingest patrimonio --anos 2018,2022
     python -m politicagem_ingest votacoes --anos 2023-2026
@@ -24,7 +25,7 @@ from datetime import date, datetime, timezone
 
 import httpx
 
-from . import arquivos_anuais, banco, deputados, despesas, fontes, instagram, perfil, tse
+from . import arquivos_anuais, banco, deputados, despesas, fontes, instagram, perfil, presenca_oficial, tse
 
 PRIMEIRO_ANO_DESPESAS = 2008
 # Início da legislatura atual (57ª, 2023-2027): proposições apresentadas desde então mudam de
@@ -165,6 +166,43 @@ def _presencas_do_ano(con, ano: int) -> None:
                                     a.linhas_presencas(a.baixar("eventosPresencaDeputados", ano), ano))
         info["linhas"] = n_ev + n_pr
     print(f"presenças {ano}: {n_ev} eventos, {n_pr} presenças")
+
+
+# A frequência oficial (com as faltas justificadas) começa na 56ª legislatura, como as presenças do site.
+PRIMEIRO_ANO_FREQUENCIA = 2019
+
+
+def cmd_frequencia(con, anos: list[int]) -> None:
+    """Frequência oficial no plenário, dia a dia, com o motivo das ausências justificadas."""
+    for ano in anos:
+        _frequencia_do_ano(con, ano)
+
+
+def _frequencia_do_ano(con, ano: int) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    from datetime import timedelta
+
+    po = presenca_oficial
+    hoje = date.today()
+    fim = min(date(ano, 12, 31), hoje)
+    dias = [date(ano, 1, 1) + timedelta(days=i) for i in range((fim - date(ano, 1, 1)).days + 1)]
+    with banco.execucao(con, f"frequencia_{ano}") as info:
+        # O serviço só responde com gente nos dias com sessão deliberativa; nos outros, vem vazio.
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            por_dia = dict(zip(dias, ex.map(po.baixar_dia, dias)))
+        com_sessao = [d for d in dias if por_dia[d]]
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            exercicio = dict(zip(com_sessao, ex.map(po.baixar_em_exercicio, com_sessao)))
+        conhecidos: dict[str, int] = {}
+        linhas, sem_ligar = [], set()
+        for dia in com_sessao:
+            ligados, faltou = po.ligar(por_dia[dia], exercicio[dia], conhecidos)
+            linhas += po.linhas_do_dia(dia, por_dia[dia], ligados)
+            sem_ligar |= {f"{r.nome}/{r.uf}" for r in faltou}
+        info["linhas"] = banco.substituir_frequencia(con, ano, linhas)
+    print(f"frequência {ano}: {len(com_sessao)} dias com sessão, {info['linhas']} registros")
+    if sem_ligar:
+        print(f"  sem ligar ao id da API ({len(sem_ligar)}):", ", ".join(sorted(sem_ligar))[:500])
 
 
 def cmd_proposicoes(con, anos: list[int]) -> None:
@@ -337,6 +375,8 @@ def main() -> None:
     d = sub.add_parser("despesas", help="despesas da cota parlamentar")
     d.add_argument("--anos", default=None, help="ex.: 2008-2026 ou 2025,2026 (padrão: ano passado e atual)")
     sub.add_parser("perfis", help="perfil, trajetória e redes sociais de quem está em exercício")
+    fr = sub.add_parser("frequencia", help="frequência oficial no plenário, com as faltas justificadas")
+    fr.add_argument("--anos", default=None, help="ex.: 2019-2026 (padrão: ano passado e atual)")
     for nome, ajuda in (("presencas", "eventos e presenças"), ("proposicoes", "proposições e autores")):
         c = sub.add_parser(nome, help=ajuda)
         c.add_argument("--anos", default=None, help="ex.: 2023-2026 (padrão: ano passado e atual)")
@@ -368,6 +408,11 @@ def main() -> None:
             cmd_perfis(con)
         elif args.comando == "presencas":
             cmd_presencas(con, _anos(args.anos) if args.anos else recentes)
+        elif args.comando == "frequencia":
+            anos = _anos(args.anos) if args.anos else recentes
+            if min(anos) < PRIMEIRO_ANO_FREQUENCIA:
+                p.error(f"a frequência oficial começa em {PRIMEIRO_ANO_FREQUENCIA}")
+            cmd_frequencia(con, anos)
         elif args.comando == "proposicoes":
             cmd_proposicoes(con, _anos(args.anos) if args.anos else recentes)
         elif args.comando == "votacoes":
@@ -385,6 +430,8 @@ def main() -> None:
                 ("deputados", lambda: cmd_deputados(con)),
                 ("despesas", lambda: cmd_despesas(con, recentes)),
                 ("presenças", lambda: cmd_presencas(con, recentes)),
+                # Só o ano corrente: as justificativas de faltas recentes ainda chegam dias depois.
+                ("frequência", lambda: cmd_frequencia(con, [ano_atual])),
                 ("proposições", lambda: cmd_proposicoes(con, list(range(INICIO_LEGISLATURA_ATUAL, ano_atual + 1)))),
                 ("perfis", lambda: cmd_perfis(con)),
                 ("votações", lambda: cmd_votacoes(con, recentes)),

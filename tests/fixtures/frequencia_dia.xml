@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<dia>
+  <data>10/12/2025 13:40:01</data>
+  <qtdeSessoesDia>1</qtdeSessoesDia>
+  <legislatura>57</legislatura>
+  <parlamentares>
+    <parlamentar>
+      <carteiraParlamentar>10</carteiraParlamentar>
+      <nomeParlamentar>Acácio Favacho-MDB/AP</nomeParlamentar>
+      <siglaPartido>MDB       </siglaPartido>
+      <siglaUF>AP</siglaUF>
+      <descricaoFrequenciaDia>Presença</descricaoFrequenciaDia>
+      <justificativa>
+      </justificativa>
+      <presencaExterna>0</presencaExterna>
+    </parlamentar>
+    <parlamentar>
+      <carteiraParlamentar>37</carteiraParlamentar>
+      <nomeParlamentar>Adail Filho-Republican/AM</nomeParlamentar>
+      <siglaPartido>Republican</siglaPartido>
+      <siglaUF>AM</siglaUF>
+      <descricaoFrequenciaDia>Ausência justificada</descricaoFrequenciaDia>
+      <justificativa>Licença para Tratamento de Saúde</justificativa>
+      <presencaExterna>0</presencaExterna>
+    </parlamentar>
+    <parlamentar>
+      <carteiraParlamentar>191</carteiraParlamentar>
+      <nomeParlamentar>José Airton Cirilo-PT/CE</nomeParlamentar>
+      <siglaPartido>PT        </siglaPartido>
+      <siglaUF>CE</siglaUF>
+      <descricaoFrequenciaDia>Ausência</descricaoFrequenciaDia>
+      <justificativa>
+      </justificativa>
+      <presencaExterna>0</presencaExterna>
+    </parlamentar>
+    <parlamentar>
+      <carteiraParlamentar>200</carteiraParlamentar>
+      <nomeParlamentar>Fulano de Tal-PL/SP</nomeParlamentar>
+      <siglaPartido>PL        </siglaPartido>
+      <siglaUF>SP</siglaUF>
+      <descricaoFrequenciaDia>Ausência justificada</descricaoFrequenciaDia>
+      <justificativa>Missão Autorizada</justificativa>
+      <presencaExterna>0</presencaExterna>
+    </parlamentar>
+  </parlamentares>
+</dia>

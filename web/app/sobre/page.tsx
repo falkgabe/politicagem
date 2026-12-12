@@ -15,9 +15,12 @@ export default function Sobre() {
 
       <h2>Presença no plenário</h2>
       <p>
-        Contamos os dias com sessão deliberativa do Plenário (aquelas em que há votação) já encerrada, e em quantos
-        deles o deputado registrou presença. Reuniões de comissões não entram. Licenças, missões oficiais e faltas
-        justificadas ainda não aparecem separadas: um deputado de licença médica aparece com menos dias.
+        Usamos a frequência oficial da Câmara: para cada dia com sessão deliberativa do Plenário (aquelas em que há
+        votação), ela diz se o deputado esteve, se teve ausência justificada ou se faltou. Ausência justificada é a
+        que a Câmara aceita: licença médica, licença-maternidade, missão oficial autorizada ou decisão da Mesa. Ela
+        não conta como falta. Contamos em quantos dos dias em que devia estar (no cargo e sem ausência justificada)
+        o deputado registrou presença; quem assumiu no meio do ano é contado só a partir da posse. Como cada um tem a
+        sua base, a comparação com a média usa porcentagens. Reuniões de comissões não entram.
       </p>
 
       <h2>Projetos de lei</h2>

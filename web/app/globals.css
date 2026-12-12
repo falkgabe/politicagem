@@ -212,8 +212,19 @@ a.ficha:hover { color: var(--tinta); border-color: #a0a7b4; box-shadow: 0 6px 18
 .chave .dia-mini { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
 .dia-mini.presente, .dia.presente { background: var(--destaque); }
 .dia-mini.falta, .dia.falta { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ruim); }
+/* Ausência justificada (licença médica, missão autorizada...): cinza listrado, nem presença nem falta. */
+.dia-mini.justificada, .dia.justificada {
+  background: repeating-linear-gradient(135deg, var(--tinta-3) 0 1.5px, transparent 1.5px 3.5px);
+  box-shadow: inset 0 0 0 1px var(--tinta-3);
+}
+/* Dia em que não estava no cargo (assumiu depois, ou estava licenciado do mandato). */
+.dia-mini.fora, .dia.fora { background: transparent; box-shadow: inset 0 0 0 1px var(--linha); }
 
 /* Presença mês a mês */
+.presenca-conta { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px 12px; margin: 16px 0 4px; }
+.presenca-conta div { border-top: 2px solid var(--linha); padding-top: 6px; }
+.presenca-conta dt { font-size: 13px; color: var(--tinta-3); }
+.presenca-conta dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; color: var(--tinta); }
 .presenca-meses { display: grid; grid-template-columns: repeat(auto-fit, minmax(22px, 1fr)); gap: 4px; align-items: end; }
 .presenca-meses .mes { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .presenca-meses .dias { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; min-height: 20px; }

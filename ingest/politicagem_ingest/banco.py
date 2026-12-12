@@ -240,6 +240,19 @@ def substituir_patrimonio(con: psycopg.Connection, ano: int, ligadas: dict, bens
     return len(linhas_cand)
 
 
+def substituir_frequencia(con: psycopg.Connection, ano: int, linhas: list[tuple]) -> int:
+    """Regrava a frequência oficial de um ano (presença, ausência justificada e o motivo, ausência)."""
+    with con.cursor() as cur:
+        cur.execute("delete from presenca_plenario_dia where ano = %s", (ano,))
+        if linhas:
+            cur.executemany(
+                "insert into presenca_plenario_dia (ano, dia, id_deputado, frequencia, justificativa)"
+                " values (%s, %s, %s, %s, %s)",
+                linhas,
+            )
+    return len(linhas)
+
+
 RESUMOS = (
     (
         "resumo_gastos_mensal",
@@ -271,24 +284,49 @@ RESUMOS = (
     (
         "resumo_presenca",
         """
-        insert into resumo_presenca (id_deputado, ano, dias_presente, dias_sessao)
-        select id_deputado, ano, dias_presente, dias_sessao from presenca_plenario_anual
+        insert into resumo_presenca (id_deputado, ano, dias_presente, dias_sessao, dias_no_cargo, dias_justificados)
+        -- Anos com a frequência oficial: cada deputado conta só os dias em que estava no cargo,
+        -- e as ausências justificadas ficam separadas.
+        select f.id_deputado, f.ano,
+            count(*) filter (where f.frequencia = 'presenca'),
+            d.dias,
+            count(*),
+            count(*) filter (where f.frequencia = 'justificada')
+        from presenca_plenario_dia f
+        join (select ano, count(distinct dia)::int as dias from presenca_plenario_dia group by ano) d on d.ano = f.ano
+        group by f.id_deputado, f.ano, d.dias
+        union all
+        -- Anos sem ela: as presenças dos Dados Abertos, como antes.
+        select id_deputado, ano, dias_presente, dias_sessao, dias_sessao, 0 from presenca_plenario_anual
+        where ano not in (select distinct ano from presenca_plenario_dia)
         """,
     ),
     (
         "resumo_sessoes_mensal",
         """
         insert into resumo_sessoes_mensal (ano, mes, dias_sessao)
+        select ano, extract(month from dia)::smallint, count(distinct dia)
+        from presenca_plenario_dia
+        group by ano, extract(month from dia)
+        union all
         select ano, extract(month from dia)::smallint, count(*)
         from sessoes_plenario_dias
+        where ano not in (select distinct ano from presenca_plenario_dia)
         group by ano, extract(month from dia)
         """,
     ),
     (
         "resumo_presenca_mensal",
         """
-        insert into resumo_presenca_mensal (id_deputado, ano, mes, dias_presente)
-        select id_deputado, ano, mes, count(*)
+        insert into resumo_presenca_mensal (id_deputado, ano, mes, dias_presente, dias_no_cargo, dias_justificados)
+        select id_deputado, ano, extract(month from dia)::smallint,
+            count(*) filter (where frequencia = 'presenca'),
+            count(*),
+            count(*) filter (where frequencia = 'justificada')
+        from presenca_plenario_dia
+        group by id_deputado, ano, extract(month from dia)
+        union all
+        select id_deputado, ano, mes, count(*), null, 0
         from (
             select distinct p.id_deputado, e.ano_arquivo as ano,
                 extract(month from e.data_hora_inicio)::smallint as mes, e.data_hora_inicio::date as dia
@@ -297,8 +335,19 @@ RESUMOS = (
             join eventos_orgaos o on o.id_evento = e.id and o.sigla_orgao = 'PLEN'
             where e.tipo = 'Sessão Deliberativa'
               and e.situacao like 'Encerrada%'
+              and e.ano_arquivo not in (select distinct ano from presenca_plenario_dia)
         ) presencas
         group by id_deputado, ano, mes
+        """,
+    ),
+    (
+        "resumo_ausencias_justificadas",
+        """
+        insert into resumo_ausencias_justificadas (id_deputado, ano, motivo, dias)
+        select id_deputado, ano, coalesce(nullif(justificativa, ''), 'Sem motivo informado'), count(*)
+        from presenca_plenario_dia
+        where frequencia = 'justificada'
+        group by id_deputado, ano, coalesce(nullif(justificativa, ''), 'Sem motivo informado')
         """,
     ),
     (

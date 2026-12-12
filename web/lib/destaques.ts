@@ -4,6 +4,7 @@
 import { type Comparacao, comparar, mediana } from "./comparar";
 import { anoAtual, declaracoesDoAno, indicadores, listarDeputados, resumoVotacoes } from "./dados";
 import { formatarNumero, formatarReaisCurto, nomeUf } from "./formato";
+import { porCentoPresenca } from "./presenca";
 
 // Eleição em que todos os deputados atuais declararam bens (a que os elegeu para este mandato).
 export const ANO_BENS = 2022;
@@ -15,10 +16,15 @@ export type Destaques = {
   totalDeputados: number;
   gastoTotal: number;
   gastoMedio: number;
+  /** Dias com votação no plenário no ano. */
   diasSessao: number | null;
+  /** Estiveram em todos os dias em que deviam estar. */
   presentesEmTodos: number;
-  /** Deputados que estiveram em menos de 3 de cada 4 dias de votação. */
+  /** Deputados que estiveram em menos de 3 de cada 4 dias em que deviam estar (ausências justificadas não contam). */
   abaixoDeTresQuartos: number;
+  /** Deputados com pelo menos uma ausência justificada no ano, e o total dessas ausências. */
+  comAusenciaJustificada: number;
+  ausenciasJustificadas: number;
   nuncaViraramLei: number;
   comPartidoPorCento: number | null;
   comGovernoPorCento: number | null;
@@ -36,7 +42,7 @@ export async function calcularDestaques(): Promise<Destaques> {
   ]);
   const gastoTotal = numeros.reduce((s, n) => s + n.gastos_ano, 0);
   const comPresenca = numeros.filter((n) => n.dias_sessao && n.dias_presente != null);
-  const diasSessao = comPresenca[0]?.dias_sessao ?? null;
+  const diasSessao = numeros.find((n) => n.dias_plenario != null)?.dias_plenario ?? null;
 
   // Média das proporções de cada deputado (cada deputado pesa o mesmo).
   const proporcao = (pares: [number, number][]) => {
@@ -51,8 +57,10 @@ export async function calcularDestaques(): Promise<Destaques> {
     gastoTotal,
     gastoMedio: lista.length ? gastoTotal / lista.length : 0,
     diasSessao,
-    presentesEmTodos: comPresenca.filter((n) => n.dias_presente === n.dias_sessao).length,
+    presentesEmTodos: comPresenca.filter((n) => n.dias_presente! >= n.dias_sessao!).length,
     abaixoDeTresQuartos: comPresenca.filter((n) => n.dias_presente! < n.dias_sessao! * 0.75).length,
+    comAusenciaJustificada: numeros.filter((n) => n.dias_justificados > 0).length,
+    ausenciasJustificadas: numeros.reduce((s, n) => s + n.dias_justificados, 0),
     nuncaViraramLei: numeros.filter((n) => n.viraram_lei === 0).length,
     comPartidoPorCento: votos ? proporcao(votos.map((v) => [v.com_partido, v.comparaveis_partido])) : null,
     comGovernoPorCento: votos ? proporcao(votos.map((v) => [v.com_governo, v.comparaveis_governo])) : null,
@@ -70,6 +78,7 @@ export type IndicadorExemplo = {
   sentido: "mais-e-melhor" | "mais-e-pior" | "neutro";
   rotuloMedia: string;
   textoMedia: string;
+  textoValor?: string;
   escala?: number;
 };
 
@@ -114,11 +123,11 @@ export async function deputadosDeExemplo(quantos = 12): Promise<DeputadoExemplo[
     [embaralhados[i], embaralhados[j]] = [embaralhados[j], embaralhados[i]];
   }
 
-  const comPresenca = numeros.filter((n) => n.dias_sessao && n.dias_presente != null);
+  const todasPresencas = numeros.map(porCentoPresenca).filter((v): v is number => v != null);
   const todasLeis = numeros.map((n) => n.viraram_lei);
   return embaralhados.slice(0, quantos).map((d) => {
     const n = porId.get(d.id)!;
-    const cPresenca = comparar(n.dias_presente!, comPresenca.map((x) => x.dias_presente!));
+    const cPresenca = comparar(porCentoPresenca(n)!, todasPresencas);
     const mesmoEstado = numeros.filter((x) => x.sigla_uf === d.sigla_uf).map((x) => x.gastos_ano);
     const cGastos = comparar(n.gastos_ano, mesmoEstado);
     const cLeis = comparar(n.viraram_lei, todasLeis);
@@ -132,12 +141,13 @@ export async function deputadosDeExemplo(quantos = 12): Promise<DeputadoExemplo[
         {
           rotulo: "Presença no plenário",
           valor: String(n.dias_presente),
-          complemento: `de ${n.dias_sessao} dias com votação`,
+          complemento: `de ${n.dias_sessao} dias com votação (${Math.round(cPresenca.valor)}%)`,
+          textoValor: `${Math.round(cPresenca.valor)}%`,
           c: cPresenca,
           sentido: "mais-e-melhor",
           rotuloMedia: "Média da Câmara",
-          textoMedia: formatarNumero(Math.round(cPresenca.media * 10) / 10),
-          escala: n.dias_sessao!,
+          textoMedia: `${Math.round(cPresenca.media)}%`,
+          escala: 100,
         },
         {
           rotulo: `Gastos com a cota em ${ano}`,
