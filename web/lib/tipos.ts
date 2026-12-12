@@ -31,6 +31,8 @@ export type Indicadores = {
   dias_presente: number | null;
   dias_sessao: number | null;
   projetos: number;
+  /** Projetos em que é o primeiro a assinar (autor principal), não só coautor. */
+  como_primeiro_autor: number;
   viraram_lei: number;
   em_tramitacao: number;
   arquivadas: number;

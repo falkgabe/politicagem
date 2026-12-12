@@ -425,6 +425,10 @@ a.ranking-linha:hover strong { text-decoration: underline; }
 /* Filtro por partido acima da árvore (usa o mesmo estilo de frase do seletor dos rankings). */
 .cascata-filtro { margin-top: 0; }
 .cascata-limpar { align-self: flex-start; margin-top: 8px; min-height: 36px; padding: 0 12px; border: 1px solid #c9ced6; border-radius: var(--raio); background: var(--branco); font: inherit; font-size: 13px; color: var(--destaque); cursor: pointer; }
+.ranking-detalhe { font-size: 13px; color: var(--tinta-2); }
+.ranking-conta { margin: 2px 0 0; font-size: 14px; color: var(--tinta-3); }
+.ranking-conta a { display: inline-flex; align-items: center; min-height: 32px; color: var(--tinta-2); }
+.ranking-conta a[aria-current="page"] { color: var(--marca-azul); font-weight: 700; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
 /* Partidos: a Câmara dividida por partido (meia-lua de cadeiras + barras). Um só tom de azul, em dois
    tons alternados só para separar as fatias; nenhuma cor diz se um partido é bom ou ruim. */

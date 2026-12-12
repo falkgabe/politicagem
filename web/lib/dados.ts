@@ -45,8 +45,8 @@ export const indicadores = cache(async (ano: number): Promise<Indicadores[]> => 
     buscar<{ id_deputado: number; dias_presente: number; dias_sessao: number }>(
       "resumo_presenca", "id_deputado,dias_presente,dias_sessao", { ano: `eq.${ano}` },
     ),
-    buscar<{ id_deputado: number; total: number; viraram_lei: number; em_tramitacao: number; arquivadas: number }>(
-      "resumo_proposicoes", "id_deputado,total,viraram_lei,em_tramitacao,arquivadas",
+    buscar<{ id_deputado: number; total: number; como_primeiro_autor: number; viraram_lei: number; em_tramitacao: number; arquivadas: number }>(
+      "resumo_proposicoes", "id_deputado,total,como_primeiro_autor,viraram_lei,em_tramitacao,arquivadas",
     ),
     buscar<{ id_deputado: number; total: number }>("resumo_gastos_anual", "id_deputado,total", { ano: `eq.${ano}` }),
   ]);
@@ -64,6 +64,7 @@ export const indicadores = cache(async (ano: number): Promise<Indicadores[]> => 
       dias_presente: presencaPor.get(d.id)?.dias_presente ?? (diasSessao === null ? null : 0),
       dias_sessao: diasSessao,
       projetos: p?.total ?? 0,
+      como_primeiro_autor: p?.como_primeiro_autor ?? 0,
       viraram_lei: p?.viraram_lei ?? 0,
       em_tramitacao: p?.em_tramitacao ?? 0,
       arquivadas: p?.arquivadas ?? 0,
@@ -253,3 +254,18 @@ export async function categoriasDoAno(ano: number): Promise<{ id_deputado: numbe
   ).catch(() => []);
   return linhas.filter((l) => atuais.has(l.id_deputado)).map((l) => ({ ...l, total: Number(l.total) }));
 }
+
+/**
+ * O ano em que cada deputado em exercício chegou à Câmara: o primeiro registro do histórico dele
+ * (o mesmo "Na Câmara desde" da página do deputado).
+ */
+export const inicioNaCamara = cache(async (): Promise<Map<number, number>> => {
+  const ids = (await listarDeputados()).map((d) => d.id);
+  if (!temBanco) return new Map(ids.map((id, i) => [id, [1999, 2007, 2011, 2015, 2019, 2023][i % 6]]));
+  const linhas = await buscar<{ id_deputado: number; data_hora: string }>(
+    "deputados_historico", "id_deputado,data_hora", { id_deputado: `in.(${ids.join(",")})` }, "data_hora.asc",
+  ).catch(() => []);
+  const inicio = new Map<number, number>();
+  for (const l of linhas) if (!inicio.has(l.id_deputado)) inicio.set(l.id_deputado, Number(l.data_hora.slice(0, 4)));
+  return inicio;
+});
