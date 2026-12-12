@@ -57,18 +57,39 @@ def linha_perfil(d: dict) -> tuple:
     )
 
 
+def _inicio_legislatura(n: int) -> int:
+    """Ano de início de uma legislatura (a 57ª começou em 2023; cada uma dura 4 anos)."""
+    return 2023 - (57 - n) * 4
+
+
+def _data_fora_da_legislatura(h: dict) -> bool:
+    """A API manda, para mandatos antigos (ex.: 1995-1999), um registro com data 01/02/2023."""
+    leg = h.get("idLegislatura")
+    return bool(leg) and h["dataHora"][:10] >= f"{_inicio_legislatura(leg) + 4}-02-01"
+
+
 def linhas_historico(id_deputado: int, dados: list[dict]) -> list[tuple]:
+    # Esses registros com data errada colidiam entre si (mesma data e descrição) e só um sobrava, então os
+    # mandatos antigos sumiam. Se a legislatura tem outros registros, o de data errada é descartado; se é o
+    # único sinal dela, ganha a data de início da legislatura.
+    dados = [h for h in dados if h.get("dataHora")]
+    com_data_boa = {h.get("idLegislatura") for h in dados if not _data_fora_da_legislatura(h)}
     vistas = set()
     linhas = []
     for h in dados:
-        chave = (h.get("dataHora"), h.get("descricaoStatus") or "")
-        if not h.get("dataHora") or chave in vistas:
+        data_hora = h["dataHora"]
+        if _data_fora_da_legislatura(h):
+            if h.get("idLegislatura") in com_data_boa:
+                continue
+            data_hora = f"{_inicio_legislatura(h['idLegislatura'])}-02-01T00:00"
+        chave = (data_hora, h.get("descricaoStatus") or "")
+        if chave in vistas:
             continue
         vistas.add(chave)
         linhas.append(
             (
                 id_deputado,
-                datetime.fromisoformat(h["dataHora"]),
+                datetime.fromisoformat(data_hora),
                 h.get("idLegislatura"),
                 _texto(h.get("siglaPartido")),
                 _texto(h.get("siglaUf")),
