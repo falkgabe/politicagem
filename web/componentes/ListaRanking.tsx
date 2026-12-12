@@ -9,6 +9,10 @@ export type LinhaRanking = {
   sigla_partido: string | null;
   sigla_uf: string | null;
   valor: number;
+  /** Ano em que chegou à Câmara. */
+  desde?: number;
+  /** Uma linha a mais, por exemplo "52 como autor principal". */
+  detalhe?: string;
 };
 
 /**
@@ -39,6 +43,8 @@ export function ListaRanking({
             <span className="ranking-nome">
               <strong>{l.nome}</strong>
               <span className="meta">{l.sigla_partido} · {l.sigla_uf}</span>
+              {l.desde && <span className="ranking-detalhe">Na Câmara desde {l.desde}</span>}
+              {l.detalhe && <span className="ranking-detalhe">{l.detalhe}</span>}
             </span>
             <span className="ranking-valor">{formatar(l.valor)}</span>
             <span className="ranking-trilha" aria-hidden="true">
