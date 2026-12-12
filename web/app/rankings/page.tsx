@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ListaRanking, type LinhaRanking } from "@/componentes/ListaRanking";
 import { SeletorTema, type OpcaoTema } from "@/componentes/SeletorTema";
 import { mediana } from "@/lib/comparar";
-import { anoAtual, categoriasDoAno, declaracoesDoAno, indicadores, inicioNaCamara, listarDeputados } from "@/lib/dados";
+import { anoAtual, categoriasDoAno, declaracoesDoAno, indicadores, listarDeputados, resumoHistorico } from "@/lib/dados";
 import { formatarNumero, formatarReais, formatarReaisCurto, nomeCategoria } from "@/lib/formato";
 
 export const metadata: Metadata = {
@@ -18,8 +18,8 @@ const INICIO_PROJETOS = 2003;
 const ANO_BENS = 2022;
 const QUANTOS = 10;
 
-type Tema = "leis" | "projetos" | "autor" | "gastos" | "categoria" | "bens";
-const TEMAS: Tema[] = ["leis", "projetos", "autor", "gastos", "categoria", "bens"];
+type Tema = "presenca" | "leis" | "projetos" | "autor" | "gastos" | "categoria" | "bens";
+const TEMAS: Tema[] = ["presenca", "leis", "projetos", "autor", "gastos", "categoria", "bens"];
 const TEMAS_DE_PROJETO: Tema[] = ["leis", "projetos", "autor"];
 
 function slug(texto: string): string {
@@ -30,7 +30,10 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
   const params = await searchParams;
   const tema: Tema = TEMAS.includes(params.tema as Tema) ? (params.tema as Tema) : "leis";
   const ano = await anoAtual();
-  const [lista, numeros, inicio] = await Promise.all([listarDeputados(), indicadores(ano), inicioNaCamara()]);
+  const [lista, numeros, historico] = await Promise.all([listarDeputados(), indicadores(ano), resumoHistorico()]);
+  const inicio = new Map([...historico].filter(([, r]) => r.desde).map(([id, r]) => [id, r.desde!]));
+  const afastadoNoAno = (id: number) => historico.get(id)?.anosAfastado.has(ano) ?? false;
+  const diasSessao = numeros.find((n) => n.dias_sessao != null)?.dias_sessao ?? 0;
   const porId = new Map(numeros.map((n) => [n.id, n]));
   const deProjeto = TEMAS_DE_PROJETO.includes(tema);
   // Nos temas de projetos, o leitor pode trocar o total da carreira pela média por ano na Câmara,
@@ -50,6 +53,7 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
   let comDado = new Set<number>(lista.map((d) => d.id));
 
   const opcoes: OpcaoTema[] = [
+    { valor: "presenca", nome: `Presença no plenário em ${ano}`, curto: "Presença", grupo: "Presença" },
     { valor: "leis", nome: "Projetos que viraram lei", curto: "Viraram lei", grupo: "Projetos" },
     { valor: "projetos", nome: "Projetos apresentados", curto: "Apresentados", grupo: "Projetos" },
     { valor: "autor", nome: "Projetos como autor principal", curto: "Como autor principal", grupo: "Projetos" },
@@ -73,7 +77,7 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
   } else {
     for (const n of numeros) {
       const bruto =
-        tema === "leis" ? n.viraram_lei : tema === "projetos" ? n.projetos : tema === "autor" ? n.como_primeiro_autor : n.gastos_ano;
+        tema === "presenca" ? n.dias_presente ?? 0 : tema === "leis" ? n.viraram_lei : tema === "projetos" ? n.projetos : tema === "autor" ? n.como_primeiro_autor : n.gastos_ano;
       valorPor.set(n.id, porAno ? bruto / anosNaConta(n.id) : bruto);
     }
   }
@@ -89,7 +93,9 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
       valor: Math.max(0, valorPor.get(d.id) ?? 0),
       desde: inicio.get(d.id),
       detalhe:
-        tema === "projetos" && porId.get(d.id)
+        tema === "presenca"
+          ? afastadoNoAno(d.id) ? `Teve licença ou afastamento em ${ano}` : undefined
+          : tema === "projetos" && porId.get(d.id)
           ? `${formatarNumero(porId.get(d.id)!.como_primeiro_autor)} como autor principal`
           : porAno
             ? `${formatarNumero(tema === "leis" ? porId.get(d.id)?.viraram_lei ?? 0 : tema === "autor" ? porId.get(d.id)?.como_primeiro_autor ?? 0 : porId.get(d.id)?.projetos ?? 0)} ${tema === "leis" ? "leis" : "projetos"} em ${anosNaConta(d.id)} ${anosNaConta(d.id) === 1 ? "ano" : "anos"}`
@@ -99,7 +105,7 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
 
   const emDinheiro = tema === "gastos" || tema === "categoria" || tema === "bens";
   const umaCasa = (v: number) => formatarNumero(Math.round(v * 10) / 10);
-  const formatar = emDinheiro ? formatarReaisCurto : porAno ? (v: number) => `${umaCasa(v)} por ano` : formatarNumero;
+  const formatar = emDinheiro ? formatarReaisCurto : tema === "presenca" ? (v: number) => `${v} de ${diasSessao} dias` : porAno ? (v: number) => `${umaCasa(v)} por ano` : formatarNumero;
   const valores = ordenados.map((l) => l.valor);
   // Patrimônio é muito desigual: poucos valores enormes puxam a média, então usamos a mediana.
   const usaMediana = tema === "bens";
@@ -109,7 +115,18 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
   const zerados = valores.filter((v) => v === 0).length;
   const total = ordenados.length;
 
-  const mais = ordenados.slice(0, QUANTOS);
+  // Quem mais: quando muitos empatam no topo (por exemplo, dezenas presentes em todos os dias), contamos
+  // quantos são e listamos os que vêm logo depois, em vez de escolher 10 nomes ao acaso.
+  const empatesTopo: { valor: number; quantos: number }[] = [];
+  let inicioTopo = 0;
+  while (inicioTopo < ordenados.length) {
+    const v = ordenados[inicioTopo].valor;
+    const quantos = ordenados.filter((l) => l.valor === v).length;
+    if (quantos <= QUANTOS || v === 0) break;
+    empatesTopo.push({ valor: v, quantos });
+    inicioTopo += quantos;
+  }
+  const mais = ordenados.slice(inicioTopo, inicioTopo + QUANTOS);
   // Quem menos: do menor para o maior. Quando muitos empatam no mesmo valor (muitos com zero, muitos com 1),
   // não há como escolher 10 nomes entre eles sem ser arbitrário: contamos quantos são e listamos os que vêm
   // logo depois dos empates.
@@ -126,6 +143,15 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
   const menos = crescente.slice(inicioLista, inicioLista + QUANTOS);
 
   const textos = {
+    presenca: {
+      titulo: `Presença no plenário em ${ano}`,
+      explica: `Em quantos dos ${diasSessao} dias com sessão de votação no plenário em ${ano} cada deputado registrou presença. Reuniões de comissões não entram.`,
+      mais: "Os que mais estiveram presentes",
+      menos: "Os que menos estiveram presentes",
+      zero: `${zerados} dos ${total} deputados em exercício não registraram presença em nenhum dia.`,
+      cuidado:
+        "Licenças médicas, licença-maternidade, missões oficiais e faltas justificadas ainda não aparecem separadas das faltas: quem esteve de licença aparece com menos dias. Quando o histórico da Câmara registra licença ou afastamento no ano, avisamos ao lado do nome. Quem assumiu o mandato no meio do ano também aparece com menos dias.",
+    },
     leis: {
       titulo: "Projetos que viraram lei",
       explica: `Projetos de lei, de lei complementar, PECs e projetos de decreto legislativo de que o deputado é autor ou coautor e que viraram lei, desde ${INICIO_PROJETOS} (toda a carreira na Câmara).`,
@@ -177,6 +203,10 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
   }[tema];
   const cuidadoPorAno =
     "Na média por ano, quem chegou há pouco tem poucos anos na conta, e um só projeto pesa muito. Os dados de projetos começam em 2003: quem chegou antes é contado a partir de 2003.";
+  const textoEmpateTopo = (e: { valor: number; quantos: number }) =>
+    tema === "presenca" && e.valor === diasSessao
+      ? `${e.quantos} deputados estiveram presentes em todos os ${diasSessao} dias. Como são muitos, não listamos os nomes.`
+      : `${e.quantos} deputados empatam com ${formatar(e.valor)}. Como são muitos, não listamos os nomes.`;
   const textoEmpate = (e: { valor: number; quantos: number }) =>
     e.valor === 0
       ? textos.zero
@@ -218,17 +248,22 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
         ) : (
           <>
             <h3 className="ranking-subtitulo">{textos.mais}</h3>
+            {empatesTopo.map((e) => (<p key={e.valor} className="ranking-zero">{textoEmpateTopo(e)}</p>))}
+            {empatesTopo.length > 0 && mais.length > 0 && <p className="ranking-zero">Logo depois deles vêm:</p>}
             <ListaRanking linhas={mais} maximo={maximo} referencia={referencia} formatar={formatar} />
 
+            {tema === "presenca" && (
+              <p className="ranking-cuidado"><strong>Antes de ler a lista abaixo:</strong> {textos.cuidado}</p>
+            )}
             <h3 className="ranking-subtitulo">{textos.menos.replace(/, entre .*/, "")}</h3>
             {empates.map((e) => (<p key={e.valor} className="ranking-zero">{textoEmpate(e)}</p>))}
             {zerados > 0 && zerados <= QUANTOS && <p className="ranking-zero">{textos.zero}</p>}
             {empates.length > 0 && menos.length > 0 && <p className="ranking-zero">Logo depois deles vêm:</p>}
             <ListaRanking linhas={menos} maximo={maximo} referencia={referencia} formatar={formatar} />
 
-            <p className="ranking-cuidado">
+            {tema !== "presenca" && <p className="ranking-cuidado">
               <strong>Antes de tirar conclusões:</strong> {textos.cuidado}{porAno && ` ${cuidadoPorAno}`}
-            </p>
+            </p>}
 
             <details className="ranking-completo">
               <summary>Ver os {total} deputados em ordem</summary>

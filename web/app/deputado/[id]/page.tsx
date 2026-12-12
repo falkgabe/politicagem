@@ -176,6 +176,9 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
 
   const trajetoria = montarTrajetoria(dados.historico, dados.mandatosExternos, d.sigla_uf);
   const desde = dados.historico[0]?.data_hora.slice(0, 4);
+  const afastadoNoAno = dados.historico.some(
+    (e) => e.data_hora.startsWith(String(ano)) && (/licen|afast/i.test(e.situacao ?? "") || /licen|afast/i.test(e.descricao ?? "")),
+  );
   // Os projetos da Câmara só estão nos dados a partir de 2003: quem chegou antes é contado desde 2003.
   const INICIO_PROJETOS = 2003;
   const desdeProjetos = desde ? Math.max(Number(desde), INICIO_PROJETOS) : INICIO_PROJETOS;
@@ -459,6 +462,11 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
               Só contam os dias com sessão de votação no plenário; reuniões de comissão ficam de fora.
               {anoEleitoral && " Em ano de eleição, a Câmara quase não vota entre agosto e outubro, durante a campanha."}
               {diasAnoAnterior != null && ` Em ${ano - 1}, foram ${diasAnoAnterior} dias com votação no ano todo.`}
+            </p>
+            <p className="ranking-cuidado" style={{ background: "var(--branco)", border: "1px solid var(--linha)" }}>
+              <strong>Atenção:</strong> licenças médicas, licença-maternidade, missões oficiais e faltas justificadas
+              ainda não aparecem separadas das faltas: um dia de licença aparece como &quot;não registrou presença&quot;.
+              {afastadoNoAno && ` O histórico da Câmara registra licença ou afastamento de ${d.nome} em ${ano}: parte dos dias sem presença pode ser isso.`}
             </p>
           </section>
         ))}

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
-export type OpcaoTema = { valor: string; nome: string; grupo: "Projetos" | "Gastos da cota" | "Bens"; curto: string };
+export type OpcaoTema = { valor: string; nome: string; grupo: "Presença" | "Projetos" | "Gastos da cota" | "Bens"; curto: string };
 
 /** Endereço da página para um tema ("leis", "gastos", "tipo:passagens-aereas"...). */
 export function enderecoTema(valor: string): string {
