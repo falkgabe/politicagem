@@ -410,16 +410,7 @@ a.ranking-linha:hover strong { text-decoration: underline; }
 .cascata-rotulo-hoje.fraca { fill: #8d95a3; font-weight: 400; }
 .cascata-toque { fill: transparent; cursor: pointer; }
 
-.lista-partidos { list-style: none; margin: 8px 0 0; padding: 0; }
-.lista-partidos li { padding: 14px 0; border-top: 1px solid var(--linha-2); display: flex; flex-direction: column; gap: 4px; }
-.lista-partidos li:first-child { border-top: 0; }
-.partido-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.partido-topo strong { font-size: 17px; }
-.partido-deputados { font-size: 14px; font-weight: 700; color: var(--marca-azul); white-space: nowrap; }
 .partido-selo { align-self: flex-start; padding: 2px 8px; border-radius: 4px; background: var(--marca-amarelo); color: var(--marca-azul); font-size: 12px; font-weight: 700; }
-.partido-caminho { margin: 0; font-size: 14px; font-weight: 600; color: var(--tinta-2); }
-.partido-nota { margin: 0; font-size: 14px; color: var(--tinta-2); max-width: 70ch; }
-.partido-meta { margin: 0; font-size: 13px; color: var(--tinta-3); }
 .partidos-fontes-titulo { font-size: 17px; margin-top: 16px; }
 /* No computador, a história fica numa coluna fixa à esquerda e o desenho à direita. */
 @media (min-width: 960px) {
@@ -435,6 +426,39 @@ a.ranking-linha:hover strong { text-decoration: underline; }
 .cascata-filtro { margin-top: 0; }
 .cascata-limpar { align-self: flex-start; margin-top: 8px; min-height: 36px; padding: 0 12px; border: 1px solid #c9ced6; border-radius: var(--raio); background: var(--branco); font: inherit; font-size: 13px; color: var(--destaque); cursor: pointer; }
 
+/* Partidos: a Câmara dividida por partido (meia-lua de cadeiras + barras). Um só tom de azul, em dois
+   tons alternados só para separar as fatias; nenhuma cor diz se um partido é bom ou ruim. */
+.camara { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.camara-meia-lua { position: relative; margin: 0 auto; width: 100%; max-width: 520px; }
+.camara-meia-lua svg { display: block; width: 100%; height: auto; }
+.camara-cadeira { cursor: pointer; transition: opacity .15s; }
+.camara-cadeira.tom-0 { fill: var(--marca-azul); }
+.camara-cadeira.tom-1 { fill: #6f86b8; }
+.camara-cadeira.apagada { opacity: .15; }
+.camara-cadeira.escolhida { fill: var(--marca-azul); }
+.camara-centro { position: absolute; left: 0; right: 0; bottom: 4px; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.camara-centro strong { font-size: clamp(24px, 7vw, 32px); font-weight: 900; line-height: 1; color: var(--marca-azul); letter-spacing: -0.02em; }
+.camara-centro span { font-size: 12px; color: var(--tinta-2); }
+.camara-nota { margin: 0; font-size: 13px; color: var(--tinta-3); max-width: 64ch; }
+.camara-lista { list-style: none; margin: 8px 0 0; padding: 0; }
+.camara-lista li { border-top: 1px solid var(--linha-2); padding: 6px 0 8px; }
+.camara-lista li:first-child { border-top: 0; }
+.camara-linha {
+  display: grid; grid-template-columns: minmax(0, 1fr) 40px; grid-template-areas: "nome valor" "trilha trilha";
+  gap: 4px 10px; align-items: center; width: 100%; padding: 4px 0; border: 0; background: none; font: inherit; color: var(--tinta); text-align: left; cursor: pointer;
+}
+.camara-nome { grid-area: nome; display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.camara-nome strong { font-size: 15px; }
+.camara-nome span { font-size: 13px; color: var(--tinta-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.camara-trilha { grid-area: trilha; display: block; height: 10px; background: var(--linha-2); border-radius: 3px; }
+.camara-barra { display: block; height: 100%; min-width: 3px; background: var(--marca-azul); border-radius: 3px; }
+.camara-lista.com-escolha li:not(.escolhida) .camara-barra { background: #b9c3d8; }
+.camara-valor { grid-area: valor; font-size: 15px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.camara-meta { margin: 2px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 12.5px; color: var(--tinta-3); }
+@media (min-width: 760px) {
+  .camara-linha { grid-template-columns: minmax(200px, 300px) minmax(0, 1fr) 48px; grid-template-areas: "nome trilha valor"; gap: 0 16px; }
+  .camara-meta { padding-left: 0; }
+}
 /* Página inicial (capa): números que chamam a atenção, como ler e por onde seguir. */
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .capa { display: flex; flex-direction: column; gap: 56px; padding-top: 28px; }

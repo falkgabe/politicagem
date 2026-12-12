@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { LinhaPartido, Momento } from "@/lib/partidos-historia";
+import { slugDaSigla, type LinhaPartido, type Momento } from "@/lib/partidos-historia";
 
 /** Uma linha já filtrada pela página, com o número de deputados de hoje (null quando não se sabe). */
 export type LinhaDesenho = LinhaPartido & { deputados: number | null; maisNovo: boolean; semDeputados: boolean };
@@ -112,7 +112,7 @@ function momentosDaLinhagem(linhas: LinhaDesenho[]): Momento[] {
 
 /** Endereço da página com o partido escolhido, para dar para compartilhar. */
 function slugPartido(l: LinhaDesenho): string {
-  return l.nomes[l.nomes.length - 1].sigla.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return slugDaSigla(l.nomes[l.nomes.length - 1].sigla);
 }
 
 export function CascataPartidos({ linhas: todas, momentos, anoFinal }: Props) {
@@ -353,6 +353,7 @@ export function CascataPartidos({ linhas: todas, momentos, anoFinal }: Props) {
               {linhaEscolhida.nota}
               {linhaEscolhida.deputados !== null && linhaEscolhida.fim === null &&
                 ` Hoje: ${linhaEscolhida.deputados} ${linhaEscolhida.deputados === 1 ? "deputado" : "deputados"}.`}
+              {linhaEscolhida.registroTse && ` Registro atual no TSE: ${linhaEscolhida.registroTse}.`}
             </p>
           </>
         ) : (
