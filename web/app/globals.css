@@ -459,3 +459,118 @@ a.ranking-linha:hover strong { text-decoration: underline; }
   .camara-linha { grid-template-columns: minmax(200px, 300px) minmax(0, 1fr) 48px; grid-template-areas: "nome trilha valor"; gap: 0 16px; }
   .camara-meta { padding-left: 0; }
 }
+/* Página inicial (capa): números que chamam a atenção, como ler e por onde seguir. */
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.capa { display: flex; flex-direction: column; gap: 56px; padding-top: 28px; }
+.capa-abertura { display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
+.capa-abertura .sobretitulo { font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--destaque); margin: 0; }
+.capa-abertura h1 { font-size: clamp(48px, 13vw, 96px); letter-spacing: -0.04em; line-height: 0.95; font-variant-numeric: tabular-nums; }
+.capa-frase { margin: 0; font-size: clamp(19px, 4.6vw, 24px); line-height: 1.35; color: var(--tinta); }
+.capa-frase strong { color: var(--marca-azul); }
+.capa-sub { margin: 0; font-size: 17px; color: var(--tinta-2); }
+
+.busca-rapida { position: relative; margin-top: 8px; padding: 14px; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); display: flex; flex-direction: column; gap: 6px; }
+.busca-rapida label { font-size: 13px; font-weight: 600; color: var(--tinta-3); }
+.busca-rapida-linha { display: flex; gap: 8px; }
+.busca-rapida input { flex: 1 1 auto; min-width: 0; height: 48px; padding: 0 12px; border: 1px solid #c9ced6; border-radius: var(--raio); font: inherit; font-size: 16px; color: var(--tinta); background: var(--papel); }
+.busca-rapida .botao { flex: 0 0 auto; min-height: 48px; border: 0; cursor: pointer; font-family: inherit; }
+.busca-rapida-dica { margin: 2px 0 0; font-size: 14px; color: var(--tinta-3); }
+.busca-rapida-achados { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; }
+.busca-rapida-achados a { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; min-height: 44px; padding: 10px 4px; border-top: 1px solid var(--linha-2); color: var(--tinta); text-decoration: none; }
+.busca-rapida-achados a:hover strong { text-decoration: underline; }
+.busca-rapida-achados span { font-size: 13px; color: var(--tinta-3); white-space: nowrap; }
+
+.capa-secao { display: flex; flex-direction: column; gap: 10px; }
+.capa-secao > h2 { font-size: clamp(26px, 6vw, 34px); }
+.capa-explica { margin: 0; font-size: 15px; color: var(--tinta-3); max-width: 64ch; }
+
+.fatos { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 8px; }
+@media (min-width: 760px) { .fatos { grid-template-columns: 1fr 1fr; gap: 18px; } }
+.fato { display: flex; flex-direction: column; gap: 10px; padding: 20px 18px; background: var(--branco); border: 1px solid var(--linha); border-top: 4px solid var(--marca-azul); border-radius: var(--raio); }
+.fato-numero { margin: 0; font-weight: 900; font-size: clamp(48px, 12vw, 64px); letter-spacing: -0.04em; line-height: 1; color: var(--marca-azul); font-variant-numeric: tabular-nums; }
+.fato-numero > span:not(.numero-animado) { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; color: var(--tinta-3); }
+.fato-texto { margin: 0; font-size: 17px; line-height: 1.4; color: var(--tinta); }
+.fato-nota { margin: 0; font-size: 13px; color: var(--tinta-3); }
+.fato-link { margin-top: auto; padding-top: 4px; font-weight: 700; text-decoration: none; font-size: 15px; }
+.fato-link:hover { text-decoration: underline; }
+
+/* 513 quadradinhos, um por deputado: os que nunca aprovaram lei se acendem em ordem. */
+.fato-pontos { display: grid; grid-template-columns: repeat(27, 1fr); gap: 2px; margin: 4px 0; }
+@media (min-width: 760px) { .fato-pontos { grid-template-columns: repeat(39, 1fr); } }
+.fato-pontos i { display: block; aspect-ratio: 1; border-radius: 1px; background: var(--linha-2); }
+.fato-pontos i.cheio { background: var(--marca-azul); }
+.revelar:not(.visivel) .fato-pontos i.cheio { background: var(--linha-2); }
+.revelar.visivel .fato-pontos i.cheio { animation: acender .3s ease-out both; animation-delay: calc(var(--i) * 3ms); }
+@keyframes acender { from { background: var(--linha-2); } to { background: var(--marca-azul); } }
+
+.fato-faixa { display: flex; height: 18px; border-radius: 3px; overflow: hidden; gap: 2px; margin: 4px 0 0; }
+.fato-faixa span { display: block; min-width: 2px; flex-basis: 0; }
+.parte-ruim { background: var(--ruim); }
+.parte-meio { background: var(--media-barra); }
+.parte-bom { background: var(--bom); }
+.parte-partido { background: var(--marca-azul); }
+.parte-governo { background: var(--marca-amarelo); border: 1px solid var(--tinta); }
+.fato-legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 13px; color: var(--tinta-2); }
+.fato-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.fato-legenda i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
+.fato-medidor { position: relative; height: 18px; background: var(--linha-2); border-radius: 3px; margin: 4px 0 0; }
+.medidor-barra { position: absolute; inset: 0 auto 0 0; background: var(--marca-azul); border-radius: 3px; }
+.medidor-governo { position: absolute; top: -5px; bottom: -5px; width: 6px; margin-left: -3px; background: var(--marca-amarelo); border: 1px solid var(--tinta); border-radius: 2px; }
+
+/* Barras que crescem da esquerda quando o bloco aparece. */
+.revelar .fato-faixa span, .revelar .medidor-barra, .exemplo-deputado .par-barra { transform-origin: left center; }
+.revelar:not(.visivel) .fato-faixa span, .revelar:not(.visivel) .medidor-barra, .exemplo-deputado:not(.visivel) .par-barra { transform: scaleX(0); }
+.revelar.visivel .fato-faixa span, .revelar.visivel .medidor-barra, .exemplo-deputado.visivel .par-barra { animation: crescer .9s cubic-bezier(.2, .7, .2, 1) both; }
+.revelar.visivel .fato-faixa span:nth-child(2) { animation-delay: .25s; }
+.revelar.visivel .fato-faixa span:nth-child(3) { animation-delay: .5s; }
+.exemplo-deputado.visivel .par-linha + .par-linha .par-barra { animation-delay: .3s; }
+.revelar:not(.visivel) .medidor-governo { opacity: 0; }
+.revelar.visivel .medidor-governo { transition: opacity .3s .9s; opacity: 1; }
+@keyframes crescer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .revelar *, .exemplo-deputado * { animation: none !important; transform: none !important; transition: none !important; }
+  .revelar:not(.visivel) .fato-pontos i.cheio { background: var(--marca-azul); }
+  .revelar:not(.visivel) .medidor-governo { opacity: 1; }
+}
+
+.como-ler { display: flex; flex-direction: column; gap: 20px; margin-top: 8px; }
+@media (min-width: 900px) { .como-ler { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; align-items: start; } }
+.como-ler-passos { margin: 0; padding: 0; list-style: none; counter-reset: passo; display: flex; flex-direction: column; gap: 18px; }
+.como-ler-passos li { counter-increment: passo; position: relative; padding-left: 46px; font-size: 16px; color: var(--tinta-2); }
+.como-ler-passos li::before { content: counter(passo); position: absolute; left: 0; top: -2px; width: 32px; height: 32px; border-radius: 50%; background: var(--marca-azul); color: #fff; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+.como-ler-passos strong { display: block; color: var(--tinta); font-size: 18px; margin-bottom: 2px; }
+.selo-exemplo { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+.selo-exemplo.tom-bom { background: var(--bom-fundo); color: var(--bom); }
+.selo-exemplo.tom-ruim { background: var(--ruim-fundo); color: var(--ruim); }
+.selo-exemplo.tom-neutro { background: var(--neutro-fundo); color: var(--neutro); }
+
+.exemplo-deputado { background: var(--linha-2); border-radius: calc(var(--raio) + 4px); padding: 12px; display: flex; flex-direction: column; gap: 0; }
+.exemplo-cabeca { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; }
+.exemplo-faixa { position: absolute; inset: 0 0 auto 0; height: 4px; }
+.exemplo-foto { flex: 0 0 56px; height: 70px; border-radius: 3px; background: var(--cinza-foto); }
+.exemplo-cabeca div { display: flex; flex-direction: column; min-width: 0; }
+.exemplo-cabeca strong { font-size: 20px; font-weight: 900; color: var(--marca-azul); line-height: 1.15; }
+.exemplo-cabeca .meta { font-size: 14px; color: var(--tinta-3); }
+.exemplo-sorteado { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--tinta-3); }
+.exemplo-indicadores .indicador .valor { font-size: 32px; }
+.exemplo-indicadores .indicador .indicador-titulo { font-size: 17px; }
+.exemplo-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.botao-claro { background: var(--branco); color: var(--marca-azul); border: 1px solid #c9ced6; cursor: pointer; font-family: inherit; }
+.botao-claro:hover { background: var(--papel); color: var(--destaque-escuro); }
+
+.caminhos { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 8px; }
+@media (min-width: 760px) { .caminhos { grid-template-columns: repeat(3, 1fr); gap: 16px; } }
+.caminho { display: flex; flex-direction: column; gap: 6px; padding: 18px; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); color: var(--tinta-2); text-decoration: none; font-size: 15px; transition: border-color .15s, box-shadow .15s; }
+.caminho:hover { color: var(--tinta-2); border-color: #a0a7b4; box-shadow: 0 6px 18px rgba(20, 20, 20, .08); }
+.caminho strong { font-size: 22px; font-weight: 900; color: var(--marca-azul); letter-spacing: -0.02em; }
+.caminho-seta { margin-top: auto; padding-top: 6px; font-weight: 700; color: var(--destaque); }
+.caminho-rostos { display: flex; height: 52px; margin-bottom: 6px; }
+.caminho-rostos .foto { width: 42px; height: 52px; border-radius: 3px; border: 2px solid var(--branco); background: var(--cinza-foto); margin-right: -8px; }
+.caminho-desenho { display: flex; align-items: flex-end; gap: 5px; height: 52px; margin-bottom: 6px; }
+.caminho-desenho.barras i { display: block; width: 14px; background: var(--marca-azul); border-radius: 2px 2px 0 0; }
+.caminho-desenho.barras i:nth-child(1) { height: 100%; }
+.caminho-desenho.barras i:nth-child(2) { height: 78%; }
+.caminho-desenho.barras i:nth-child(3) { height: 55%; }
+.caminho-desenho.barras i:nth-child(4) { height: 36%; }
+.caminho-desenho.barras i:nth-child(5) { height: 18%; }
+.caminho-desenho.ramos svg { width: 120px; height: 48px; fill: none; stroke: var(--marca-azul); stroke-width: 3; stroke-linecap: round; }
