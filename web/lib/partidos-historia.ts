@@ -338,3 +338,8 @@ export const FONTES = [
 export function normalizarSigla(sigla: string): string {
   return sigla.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
+
+/** "PT" → "pt", "Missão" → "missao": o valor de ?partido= no endereço da página. */
+export function slugDaSigla(sigla: string): string {
+  return sigla.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}

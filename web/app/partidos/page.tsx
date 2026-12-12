@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 
 import { CascataPartidos, type LinhaDesenho } from "@/componentes/CascataPartidos";
+import { DistribuicaoCamara } from "@/componentes/DistribuicaoCamara";
 import { listarDeputados, usandoExemplo } from "@/lib/dados";
-import { FONTES, LINHAS, MOMENTOS, normalizarSigla, type LinhaPartido } from "@/lib/partidos-historia";
+import { FONTES, LINHAS, MOMENTOS, normalizarSigla, slugDaSigla, type LinhaPartido } from "@/lib/partidos-historia";
 
 export const revalidate = 3600;
 
@@ -85,45 +86,34 @@ export default async function Partidos() {
 
       <CascataPartidos linhas={linhas} momentos={MOMENTOS} anoFinal={anoFinal} />
 
-      <section className="secao partidos-hoje" aria-labelledby="titulo-hoje">
-        <h2 id="titulo-hoje">Os {hoje.length} partidos de hoje</h2>
-        <p className="explica">Do mais antigo para o mais novo, com o caminho de cada um até o nome atual.</p>
-        <ol className="lista-partidos">
-          {hoje.map((l) => {
-            const atual = l.nomes[l.nomes.length - 1];
-            const entraram = linhas.filter((o) => o.destino?.para === l.id && o.destino.tipo !== "extincao");
-            return (
-              <li key={l.id} className={l.maisNovo ? "mais-novo" : undefined}>
-                <div className="partido-topo">
-                  <strong>{atual.nome}</strong>
-                  {l.deputados !== null && (
-                    <span className="partido-deputados">{l.deputados} {l.deputados === 1 ? "deputado" : "deputados"}</span>
-                  )}
-                </div>
-                {l.maisNovo && <span className="partido-selo">O mais novo com deputado</span>}
-                <p className="partido-caminho">{l.nomes.map((n) => `${n.sigla} (${n.ano})`).join(" → ")}</p>
-                {entraram.length > 0 && (
-                  <p className="partido-meta">
-                    Juntaram-se a ele: {entraram.map((o) => `${o.nomes[o.nomes.length - 1].sigla} (${o.fim})`).join(", ")}
-                  </p>
-                )}
-                <p className="partido-nota">{l.nota}</p>
-                {l.registroTse && <p className="partido-meta">Registro atual no TSE: {l.registroTse}</p>}
-              </li>
-            );
-          })}
-        </ol>
-        {semHistoria.length > 0 && (
-          <p className="nota-contexto">Ainda sem história nesta página: {semHistoria.join(", ")}.</p>
-        )}
-      </section>
+      {comDados && (
+        <section className="secao partidos-hoje" aria-labelledby="titulo-hoje">
+          <h2 id="titulo-hoje">Como a Câmara está dividida hoje</h2>
+          <p className="explica">
+            Os {hoje.reduce((s, l) => s + (l.deputados ?? 0), 0)} deputados em exercício, por partido. Em cada partido, o
+            link leva à história dele na árvore acima.
+          </p>
+          <DistribuicaoCamara
+            bancadas={hoje.map((l) => {
+              const atual = l.nomes[l.nomes.length - 1];
+              return {
+                id: l.id, sigla: atual.sigla, nome: atual.nome, deputados: l.deputados ?? 0, fundacao: l.inicio,
+                maisNovo: l.maisNovo, link: `/partidos?partido=${slugDaSigla(atual.sigla)}`,
+              };
+            })}
+          />
+          {semHistoria.length > 0 && (
+            <p className="nota-contexto">Ainda sem história nesta página: {semHistoria.join(", ")}.</p>
+          )}
+        </section>
+      )}
 
       <section className="secao texto-longo" aria-labelledby="titulo-como">
         <h2 id="titulo-como">Como montamos esta árvore</h2>
         <p>
           A API da Câmara diz o partido de cada deputado hoje, mas não a história dos partidos. Reunimos fusões,
           incorporações e mudanças de nome a partir do registro do TSE e das leis que mudaram as regras. Os anos são os
-          de fundação; quando o registro no TSE veio depois, ele aparece na lista acima.
+          de fundação; quando o registro no TSE veio depois, ele aparece ao tocar na linha do partido.
         </p>
         <p>
           Entram só os partidos que levam a algum partido com deputado hoje. Algumas incorporações pequenas ficaram de
