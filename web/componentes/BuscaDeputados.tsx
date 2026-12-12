@@ -9,10 +9,17 @@ function semAcento(texto: string): string {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
-export function BuscaDeputados({ deputados }: { deputados: DadosFicha[] }) {
-  const [nome, setNome] = useState("");
-  const [partido, setPartido] = useState("");
-  const [uf, setUf] = useState("");
+export function BuscaDeputados({
+  deputados,
+  inicial = {},
+}: {
+  deputados: DadosFicha[];
+  /** Busca que já chega pela URL, por exemplo da caixa de busca da página inicial. */
+  inicial?: { nome?: string; partido?: string; uf?: string };
+}) {
+  const [nome, setNome] = useState(inicial.nome ?? "");
+  const [partido, setPartido] = useState(inicial.partido ?? "");
+  const [uf, setUf] = useState(inicial.uf ?? "");
 
   const partidos = useMemo(
     () => [...new Set(deputados.map((d) => d.sigla_partido).filter(Boolean) as string[])].sort(),

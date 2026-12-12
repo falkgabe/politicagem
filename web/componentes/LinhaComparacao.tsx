@@ -35,7 +35,7 @@ export function LinhaComparacao({
   escala?: number;
   /** Uma linha sobre o maior valor da Câmara, por exemplo "O maior: 87 dias (106 deputados)". */
   maior?: string;
-  leitura: React.ReactNode;
+  leitura?: React.ReactNode;
   /** "mediana" quando a comparação usa a mediana. */
   centro?: string;
 }) {
@@ -69,7 +69,7 @@ export function LinhaComparacao({
         </div>
       </div>
       {maior && <p className="indicador-maior">{maior}</p>}
-      <p className="leitura">{leitura}</p>
+      {leitura && <p className="leitura">{leitura}</p>}
     </div>
   );
 }
