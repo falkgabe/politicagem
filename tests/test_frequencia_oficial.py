@@ -76,8 +76,9 @@ def test_resumos_usam_a_frequencia_oficial():
             linhas.append((2025, dia, 2, "presenca", None))
         # O deputado 3 só assumiu em abril: conta 1 dia no cargo, não 3.
         linhas.append((2025, date(2025, 4, 1), 3, "presenca", None))
-        banco.substituir_frequencia(con, 2025, linhas)
-        banco.substituir_frequencia(con, 2025, linhas)  # regravar não duplica
+        dias = sorted({l[1] for l in linhas})
+        banco.substituir_frequencia(con, dias, linhas)
+        banco.substituir_frequencia(con, dias, linhas)  # regravar não duplica
         banco.atualizar_resumos(con)
         con.commit()
         with con.cursor() as cur:
@@ -135,3 +136,38 @@ def test_comando_frequencia_cria_a_tabela_e_usa_os_dias_com_sessao(monkeypatch):
             (esperados,) = cur.fetchone()
         assert len(pedidos) == esperados > 0
         assert (dias, linhas) == (esperados, 4 * esperados)
+
+
+@pytest.mark.skipif(not URL, reason="sem TEST_DATABASE_URL")
+def test_dia_que_nao_respondeu_fica_como_estava_e_ano_passado_pula_dias_prontos(monkeypatch):
+    from politicagem_ingest import __main__ as m
+
+    with psycopg.connect(URL) as con:
+        with con.cursor() as cur:
+            cur.execute("drop schema public cascade; create schema public;")
+        con.commit()
+        banco.migrar(con)
+        dias = [date(2025, 3, 4), date(2025, 3, 5), date(2025, 3, 6)]
+        with con.cursor() as cur:
+            datas = ", ".join(f"'{d.isoformat()}'" for d in dias)
+            cur.execute("create or replace view sessoes_plenario_dias as"
+                        f" select 2025::smallint as ano, d::date as dia from unnest(array[{datas}]::date[]) d")
+        # 4/3 já carregado antes; 5/3 não responde; 6/3 responde.
+        banco.substituir_frequencia(con, [dias[0]], [(2025, dias[0], 204379, "presenca", None)])
+        con.commit()
+        pedidos = []
+
+        def baixar(dia):
+            pedidos.append(dia)
+            if dia == dias[1]:
+                raise TimeoutError("sem resposta")
+            return _registros()
+
+        monkeypatch.setattr(po, "baixar_dia", baixar)
+        monkeypatch.setattr(po, "baixar_legislatura", lambda leg: EM_EXERCICIO)
+        falharam = m._frequencia_do_ano(con, 2025)
+        assert sorted(pedidos) == dias[1:]  # 4/3 de ano passado não é consultado de novo
+        assert falharam == [dias[1]]
+        with con.cursor() as cur:
+            cur.execute("select dia, count(*) from presenca_plenario_dia group by dia order by dia")
+            assert cur.fetchall() == [(dias[0], 1), (dias[2], 4)]

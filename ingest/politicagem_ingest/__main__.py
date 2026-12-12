@@ -176,38 +176,46 @@ def cmd_frequencia(con, anos: list[int]) -> None:
     """Frequência oficial no plenário, dia a dia, com o motivo das ausências justificadas."""
     # Garante a tabela nova mesmo quando roda sozinho, antes do diário ter aplicado a migração.
     banco.migrar(con)
+    faltando = []
     for ano in anos:
-        _frequencia_do_ano(con, ano)  # cada ano é gravado ao terminar: se a carga parar, os anos prontos ficam
+        faltando += _frequencia_do_ano(con, ano)  # cada ano é gravado ao terminar
+    if faltando:
+        print(f"\n{len(faltando)} dias ficaram sem resposta da Câmara. Rode o mesmo comando de novo:"
+              " os dias já carregados de anos passados são pulados, então a nova carga é bem mais curta.")
 
 
-def _frequencia_do_ano(con, ano: int) -> None:
+def _frequencia_do_ano(con, ano: int) -> list:
+    """Carrega a frequência de um ano. Devolve os dias que o serviço da Câmara não respondeu."""
     from concurrent.futures import ThreadPoolExecutor
 
     po = presenca_oficial
     # Só os dias com sessão deliberativa do plenário (das presenças já carregadas): o serviço da
-    # Câmara é lento, e perguntar dia por dia do calendário levava mais de 10 minutos por ano.
+    # Câmara chega a levar 30 s por consulta.
     with con.cursor() as cur:
         cur.execute("select dia from sessoes_plenario_dias where ano = %s order by dia", (ano,))
         dias = [d for (d,) in cur.fetchall()]
+        # Anos passados não mudam mais: pula os dias já carregados. O ano corrente é sempre
+        # consultado de novo, porque as justificativas chegam dias depois da falta.
+        if ano < date.today().year:
+            cur.execute("select distinct dia from presenca_plenario_dia where ano = %s", (ano,))
+            prontos = {d for (d,) in cur.fetchall()}
+            dias = [d for d in dias if d not in prontos]
     if not dias:
-        print(f"frequência {ano}: nenhum dia com sessão nas presenças carregadas; pulado")
-        return
+        print(f"frequência {ano}: nada a consultar", flush=True)
+        return []
     with banco.execucao(con, f"frequencia_{ano}") as info:
         def baixar(dia):
             try:
                 return po.baixar_dia(dia)
-            except Exception:  # o serviço às vezes demora demais; um dia que falha não derruba o ano
+            except Exception:  # o serviço às vezes não responde; o dia fica para a próxima carga
                 return None
 
-        with ThreadPoolExecutor(max_workers=8) as ex:
+        # Poucas consultas ao mesmo tempo: com mais, o serviço da Câmara para de responder.
+        with ThreadPoolExecutor(max_workers=3) as ex:
             por_dia = dict(zip(dias, ex.map(baixar, dias)))
         falharam = [d for d in dias if por_dia[d] is None]
-        if len(falharam) > len(dias) // 10:
-            raise RuntimeError(f"frequência {ano}: {len(falharam)} de {len(dias)} dias não responderam")
-        if falharam:
-            print(f"  {len(falharam)} dias sem resposta da Câmara, ficam para a próxima carga:",
-                  ", ".join(d.isoformat() for d in falharam), flush=True)
-        com_sessao = [d for d in dias if por_dia[d]]
+        respondidos = [d for d in dias if por_dia[d] is not None]
+        com_sessao = [d for d in respondidos if por_dia[d]]
         # Quem passou pela Câmara em cada legislatura do ano (uma consulta por legislatura, não por dia).
         legislaturas = {po.legislatura(d) for d in com_sessao}
         deputados = {leg: po.baixar_legislatura(leg) for leg in legislaturas}
@@ -218,10 +226,15 @@ def _frequencia_do_ano(con, ano: int) -> None:
             ligados, faltou = po.ligar(por_dia[dia], deputados[leg], conhecidos[leg])
             linhas += po.linhas_do_dia(dia, por_dia[dia], ligados)
             sem_ligar |= {f"{r.nome}/{r.uf}" for r in faltou}
-        info["linhas"] = banco.substituir_frequencia(con, ano, linhas)
-    print(f"frequência {ano}: {len(com_sessao)} dias com sessão, {info['linhas']} registros", flush=True)
+        # Regrava só os dias que responderam: os outros ficam como estavam.
+        info["linhas"] = banco.substituir_frequencia(con, respondidos, linhas)
+    print(f"frequência {ano}: {len(dias)} dias consultados, {len(com_sessao)} com registro,"
+          f" {info['linhas']} registros", flush=True)
+    if falharam:
+        print(f"  {len(falharam)} dias sem resposta da Câmara:", ", ".join(d.isoformat() for d in falharam), flush=True)
     if sem_ligar:
         print(f"  sem ligar ao id da API ({len(sem_ligar)}):", ", ".join(sorted(sem_ligar))[:500], flush=True)
+    return falharam
 
 
 def cmd_proposicoes(con, anos: list[int]) -> None:
