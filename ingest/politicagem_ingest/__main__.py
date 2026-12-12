@@ -174,35 +174,54 @@ PRIMEIRO_ANO_FREQUENCIA = 2019
 
 def cmd_frequencia(con, anos: list[int]) -> None:
     """Frequência oficial no plenário, dia a dia, com o motivo das ausências justificadas."""
+    # Garante a tabela nova mesmo quando roda sozinho, antes do diário ter aplicado a migração.
+    banco.migrar(con)
     for ano in anos:
-        _frequencia_do_ano(con, ano)
+        _frequencia_do_ano(con, ano)  # cada ano é gravado ao terminar: se a carga parar, os anos prontos ficam
 
 
 def _frequencia_do_ano(con, ano: int) -> None:
     from concurrent.futures import ThreadPoolExecutor
-    from datetime import timedelta
 
     po = presenca_oficial
-    hoje = date.today()
-    fim = min(date(ano, 12, 31), hoje)
-    dias = [date(ano, 1, 1) + timedelta(days=i) for i in range((fim - date(ano, 1, 1)).days + 1)]
+    # Só os dias com sessão deliberativa do plenário (das presenças já carregadas): o serviço da
+    # Câmara é lento, e perguntar dia por dia do calendário levava mais de 10 minutos por ano.
+    with con.cursor() as cur:
+        cur.execute("select dia from sessoes_plenario_dias where ano = %s order by dia", (ano,))
+        dias = [d for (d,) in cur.fetchall()]
+    if not dias:
+        print(f"frequência {ano}: nenhum dia com sessão nas presenças carregadas; pulado")
+        return
     with banco.execucao(con, f"frequencia_{ano}") as info:
-        # O serviço só responde com gente nos dias com sessão deliberativa; nos outros, vem vazio.
-        with ThreadPoolExecutor(max_workers=6) as ex:
-            por_dia = dict(zip(dias, ex.map(po.baixar_dia, dias)))
+        def baixar(dia):
+            try:
+                return po.baixar_dia(dia)
+            except Exception:  # o serviço às vezes demora demais; um dia que falha não derruba o ano
+                return None
+
+        with ThreadPoolExecutor(max_workers=8) as ex:
+            por_dia = dict(zip(dias, ex.map(baixar, dias)))
+        falharam = [d for d in dias if por_dia[d] is None]
+        if len(falharam) > len(dias) // 10:
+            raise RuntimeError(f"frequência {ano}: {len(falharam)} de {len(dias)} dias não responderam")
+        if falharam:
+            print(f"  {len(falharam)} dias sem resposta da Câmara, ficam para a próxima carga:",
+                  ", ".join(d.isoformat() for d in falharam), flush=True)
         com_sessao = [d for d in dias if por_dia[d]]
-        with ThreadPoolExecutor(max_workers=6) as ex:
-            exercicio = dict(zip(com_sessao, ex.map(po.baixar_em_exercicio, com_sessao)))
-        conhecidos: dict[str, int] = {}
+        # Quem passou pela Câmara em cada legislatura do ano (uma consulta por legislatura, não por dia).
+        legislaturas = {po.legislatura(d) for d in com_sessao}
+        deputados = {leg: po.baixar_legislatura(leg) for leg in legislaturas}
+        conhecidos: dict[int, dict[str, int]] = {leg: {} for leg in legislaturas}
         linhas, sem_ligar = [], set()
         for dia in com_sessao:
-            ligados, faltou = po.ligar(por_dia[dia], exercicio[dia], conhecidos)
+            leg = po.legislatura(dia)
+            ligados, faltou = po.ligar(por_dia[dia], deputados[leg], conhecidos[leg])
             linhas += po.linhas_do_dia(dia, por_dia[dia], ligados)
             sem_ligar |= {f"{r.nome}/{r.uf}" for r in faltou}
         info["linhas"] = banco.substituir_frequencia(con, ano, linhas)
-    print(f"frequência {ano}: {len(com_sessao)} dias com sessão, {info['linhas']} registros")
+    print(f"frequência {ano}: {len(com_sessao)} dias com sessão, {info['linhas']} registros", flush=True)
     if sem_ligar:
-        print(f"  sem ligar ao id da API ({len(sem_ligar)}):", ", ".join(sorted(sem_ligar))[:500])
+        print(f"  sem ligar ao id da API ({len(sem_ligar)}):", ", ".join(sorted(sem_ligar))[:500], flush=True)
 
 
 def cmd_proposicoes(con, anos: list[int]) -> None:

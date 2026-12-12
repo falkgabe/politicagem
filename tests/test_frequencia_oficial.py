@@ -91,3 +91,47 @@ def test_resumos_usam_a_frequencia_oficial():
             assert cur.fetchall() == [(3, 1, 2, 1), (4, 0, 1, 0)]
             cur.execute("select motivo, dias from resumo_ausencias_justificadas where id_deputado = 1")
             assert cur.fetchall() == [("Missão Autorizada", 1)]
+
+
+def test_legislatura_do_dia():
+    assert po.legislatura(date(2019, 2, 1)) == 56
+    assert po.legislatura(date(2023, 1, 31)) == 56
+    assert po.legislatura(date(2023, 2, 1)) == 57
+    assert po.legislatura(date(2027, 3, 1)) == 58
+
+
+def test_mesmo_deputado_repetido_na_lista_da_legislatura():
+    r = [po.Registro("10", "Acácio Favacho", "AP", "presenca", None)]
+    ligados, _ = po.ligar(r, [(204379, "Acácio Favacho", "AP"), (204379, "Acácio Favacho", "AP")], {})
+    assert ligados == {"10": 204379}
+
+
+@pytest.mark.skipif(not URL, reason="sem TEST_DATABASE_URL")
+def test_comando_frequencia_cria_a_tabela_e_usa_os_dias_com_sessao(monkeypatch):
+    import json
+
+    from politicagem_ingest import __main__ as m, arquivos_anuais as a
+
+    with psycopg.connect(URL) as con:
+        with con.cursor() as cur:
+            cur.execute("drop schema public cascade; create schema public;")
+        con.commit()
+        banco.migrar(con)
+        with con.cursor() as cur:  # como no banco real antes do diário: a migração nova ainda não rodou
+            cur.execute("drop table presenca_plenario_dia; delete from migracoes where nome like '0011%'")
+        con.commit()
+        d = json.loads((FIXTURES / "anuais_2026.json").read_text(encoding="utf-8"))
+        banco.substituir_ano(con, "eventos", 2026, a.COLUNAS_EVENTOS, a.linhas_eventos(d["eventos"], 2026), chave="id")
+        banco.substituir_ano(con, "eventos_orgaos", 2026, a.COLUNAS_EVENTOS_ORGAOS, a.linhas_eventos_orgaos(d["eventosOrgaos"], 2026))
+        con.commit()
+        pedidos = []
+        monkeypatch.setattr(po, "baixar_dia", lambda dia: pedidos.append(dia) or _registros())
+        monkeypatch.setattr(po, "baixar_legislatura", lambda leg: EM_EXERCICIO)
+        m.cmd_frequencia(con, [2026])
+        with con.cursor() as cur:
+            cur.execute("select count(distinct dia), count(*) from presenca_plenario_dia")
+            dias, linhas = cur.fetchone()
+            cur.execute("select count(*) from sessoes_plenario_dias where ano = 2026")
+            (esperados,) = cur.fetchone()
+        assert len(pedidos) == esperados > 0
+        assert (dias, linhas) == (esperados, 4 * esperados)

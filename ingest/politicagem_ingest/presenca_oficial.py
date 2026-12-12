@@ -6,7 +6,7 @@ https://www.camara.leg.br/SitCamaraWS/sessoesReunioes.asmx (ListarPresencasDia).
 
 Esse serviço identifica o deputado pela "carteira parlamentar", e não pelo id da API v2. Para ligar
 os dois, comparamos nome parlamentar e estado com a lista de quem estava em exercício naquele dia,
-pela API v2 (/deputados?dataInicio=dia&dataFim=dia).
+pela API v2 (/deputados?idLegislatura=N).
 
 O serviço lista só quem estava em exercício no dia: quem estava fora do mandato (por exemplo,
 licenciado para ser ministro) não aparece, e esses dias não contam para ele.
@@ -36,10 +36,6 @@ def url_dia(dia: date) -> str:
         f"{SITCAMARA}/ListarPresencasDia?data={dia:%d/%m/%Y}"
         "&numLegislatura=&numMatriculaParlamentar=&siglaPartido=&siglaUF="
     )
-
-
-def url_em_exercicio(dia: date) -> str:
-    return f"{fontes.API}/deputados?dataInicio={dia.isoformat()}&dataFim={dia.isoformat()}&itens=1000&ordem=ASC&ordenarPor=nome"
 
 
 @dataclass(frozen=True)
@@ -102,7 +98,7 @@ def ligar(registros: list[Registro], em_exercicio: list[tuple[int, str, str]], c
     ligados: dict[str, int] = {}
     pendentes = []
     for r in registros:
-        candidatos = por_chave.get((normalizar(r.nome), r.uf), [])
+        candidatos = list(dict.fromkeys(por_chave.get((normalizar(r.nome), r.uf), [])))
         if len(candidatos) == 1:
             ligados[r.carteira] = candidatos[0]
         elif r.carteira in conhecidos and conhecidos[r.carteira] in ids_do_dia:
@@ -138,9 +134,23 @@ def linhas_do_dia(dia: date, registros: list[Registro], ligados: dict[str, int])
 
 
 def baixar_dia(dia: date) -> list[Registro]:
-    return ler_dia(fontes.baixar(url_dia(dia), timeout=60))
+    # O SitCamaraWS chega a levar 30 segundos por dia; damos folga antes de tentar de novo.
+    return ler_dia(fontes.baixar(url_dia(dia), tentativas=3, timeout=150))
 
 
-def baixar_em_exercicio(dia: date) -> list[tuple[int, str, str]]:
-    dados = fontes.baixar_json(url_em_exercicio(dia), timeout=60)["dados"]
-    return [(d["id"], d["nome"], d.get("siglaUf") or "") for d in dados]
+def legislatura(dia: date) -> int:
+    """Legislatura do dia: a 56ª começou em 1º/2/2019, e cada uma dura 4 anos."""
+    inicio = dia.year if dia.month >= 2 else dia.year - 1
+    return 56 + (inicio - 2019) // 4
+
+
+def baixar_legislatura(leg: int) -> list[tuple[int, str, str]]:
+    """(id, nome parlamentar, UF) de todos que exerceram mandato na legislatura (titulares e suplentes)."""
+    url: str | None = f"{fontes.API}/deputados?idLegislatura={leg}&itens=100&pagina=1&ordem=ASC&ordenarPor=nome"
+    vistos: dict[tuple[int, str, str], None] = {}
+    while url:
+        pagina = fontes.baixar_json(url, timeout=60)
+        for d in pagina["dados"]:
+            vistos[(d["id"], d["nome"], d.get("siglaUf") or "")] = None
+        url = next((l["href"] for l in pagina.get("links", []) if l["rel"] == "next"), None)
+    return list(vistos)
