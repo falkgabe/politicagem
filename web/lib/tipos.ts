@@ -29,7 +29,17 @@ export type Indicadores = {
   sigla_uf: string | null;
   sigla_partido: string | null;
   dias_presente: number | null;
+  /**
+   * Dias com votação em que o deputado devia estar no plenário: os dias em que estava no cargo,
+   * menos as ausências justificadas (licença médica, missão autorizada...). É a base da presença.
+   */
   dias_sessao: number | null;
+  /** Dias com votação no plenário no ano, os mesmos para todos. */
+  dias_plenario: number | null;
+  /** Dias com votação em que estava no cargo (quem assumiu no meio do ano tem menos). */
+  dias_no_cargo: number | null;
+  /** Ausências justificadas no ano: não contam como falta. */
+  dias_justificados: number;
   projetos: number;
   /** Projetos em que é o primeiro a assinar (autor principal), não só coautor. */
   como_primeiro_autor: number;
@@ -70,7 +80,19 @@ export type DetalheDeputado = {
 };
 
 /** Presença em plenário num mês: dias com sessão de votação e dias em que o deputado esteve. */
-export type PresencaMes = { mes: number; dias_sessao: number; dias_presente: number };
+export type PresencaMes = {
+  mes: number;
+  /** Dias com votação no plenário no mês. */
+  dias_sessao: number;
+  dias_presente: number;
+  /** Ausências justificadas no mês. */
+  dias_justificados: number;
+  /** Dias com votação em que o deputado estava no cargo (null nos anos sem a frequência oficial). */
+  dias_no_cargo: number | null;
+};
+
+/** Ausências justificadas de um deputado num ano, por motivo. */
+export type AusenciaJustificada = { motivo: string; dias: number };
 
 /** Uma declaração de bens ao TSE, numa eleição em que o deputado foi candidato. */
 export type DeclaracaoBens = {

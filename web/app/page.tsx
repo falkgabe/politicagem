@@ -73,7 +73,7 @@ export default async function Inicio() {
               </p>
               <p className="fato-texto">
                 estiveram em <strong>menos de 3 de cada 4 dias de votação</strong> no plenário em {n.ano}. Foram{" "}
-                {n.diasSessao} dias com votação; {formatarNumero(n.presentesEmTodos)} deputados estiveram em todos.
+                {n.diasSessao} dias com votação; {formatarNumero(n.presentesEmTodos)} deputados não faltaram a nenhum.
               </p>
               <div className="fato-faixa" aria-hidden="true">
                 <span className="parte-ruim" style={{ flexGrow: n.abaixoDeTresQuartos }} />
@@ -83,10 +83,13 @@ export default async function Inicio() {
               <p className="fato-legenda" aria-hidden="true">
                 <span><i className="parte-ruim" />menos de 75%</span>
                 <span><i className="parte-meio" />75% ou mais</span>
-                <span><i className="parte-bom" />todos os dias</span>
+                <span><i className="parte-bom" />nenhuma falta</span>
               </p>
               <p className="fato-nota">
-                Licenças médicas e suplentes que assumiram no meio do ano ainda contam como ausência.
+                Ausências justificadas, como licença médica e missão oficial, não contam como falta
+                {n.ausenciasJustificadas > 0 &&
+                  ` (foram ${formatarNumero(n.ausenciasJustificadas)}, de ${formatarNumero(n.comAusenciaJustificada)} deputados)`}
+                . Quem assumiu no meio do ano é contado só a partir da posse.
               </p>
               <Link className="fato-link" href="/deputados">Veja a presença de cada deputado →</Link>
             </Revelar>

@@ -59,8 +59,19 @@ export function indicadoresExemplo(ano: number): Indicadores[] {
       id: d.id,
       sigla_uf: d.sigla_uf,
       sigla_partido: d.sigla_partido,
-      dias_presente: 20 + Math.round(sorteio(i + 3) * 40),
-      dias_sessao: 60,
+      // Alguns com ausências justificadas, e um que assumiu no meio do ano (menos dias no cargo).
+      ...(() => {
+        const noCargo = i % 11 === 5 ? 24 : 60;
+        const justificados = i % 5 === 1 ? 1 + Math.round(sorteio(i + 5) * 6) : 0;
+        const devia = noCargo - justificados;
+        return {
+          dias_presente: Math.round(devia * (0.45 + sorteio(i + 3) * 0.55)),
+          dias_sessao: devia,
+          dias_plenario: 60,
+          dias_no_cargo: noCargo,
+          dias_justificados: justificados,
+        };
+      })(),
       projetos,
       como_primeiro_autor: Math.round(projetos * (0.2 + sorteio(i + 4) * 0.5)),
       viraram_lei: leis,
@@ -114,11 +125,25 @@ export function detalheExemplo(id: number): DetalheDeputado | null {
 /** Presença mês a mês, inventada: sessões por mês e dias presentes do deputado. */
 export function presencaMensalExemplo(id: number, ano: number): PresencaMes[] {
   const sessoes = [0, 6, 8, 7, 8, 6, 5, 2, 3, 3, 7, 0];
-  return sessoes.map((dias_sessao, i) => ({
-    mes: i + 1,
-    dias_sessao: ano === 2026 && i === 11 ? 0 : dias_sessao,
-    dias_presente: Math.round(dias_sessao * (0.4 + sorteio(id + i + ano) * 0.6)),
-  }));
+  return sessoes.map((dias_sessao, i) => {
+    const total = ano === 2026 && i === 11 ? 0 : dias_sessao;
+    const justificados = i === 4 || i === 5 ? Math.min(2, total) : 0;
+    return {
+      mes: i + 1,
+      dias_sessao: total,
+      dias_presente: Math.round((total - justificados) * (0.4 + sorteio(id + i + ano) * 0.6)),
+      dias_justificados: justificados,
+      dias_no_cargo: total,
+    };
+  });
+}
+
+/** Ausências justificadas, inventadas. */
+export function ausenciasExemplo(id: number): { motivo: string; dias: number }[] {
+  return [
+    { motivo: "Licença para Tratamento de Saúde", dias: 3 },
+    { motivo: "Missão Autorizada", dias: 1 },
+  ].slice(0, id % 2 ? 2 : 1);
 }
 
 export function gastosMensaisExemplo(ids: number[], ano: number): { id_deputado: number; mes: number; total: number }[] {

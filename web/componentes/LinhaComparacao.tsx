@@ -9,6 +9,7 @@ export function LinhaComparacao({
   rotulo,
   valor,
   complemento,
+  textoValor,
   c,
   sentido,
   nome,
@@ -23,6 +24,8 @@ export function LinhaComparacao({
   valor: string;
   /** Texto pequeno ao lado do número, por exemplo "de 84 dias". */
   complemento?: string;
+  /** Valor na barra do deputado, quando difere do número em destaque (por exemplo "92%" para "71 dias"). */
+  textoValor?: string;
   c: Comparacao;
   sentido: Sentido;
   /** Nome do deputado, na barra de cima. */
@@ -58,7 +61,7 @@ export function LinhaComparacao({
           <span className="par-trilha">
             <span className="par-barra deputado" style={{ width: largura(c.valor) }} />
           </span>
-          <span className="par-valor">{valor}</span>
+          <span className="par-valor">{textoValor ?? valor}</span>
         </div>
         <div className="par-linha">
           <span className="par-nome">{rotuloMedia}</span>

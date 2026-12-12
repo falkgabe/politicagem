@@ -1,6 +1,7 @@
 // Dados de um deputado já prontos para o carrossel do Instagram (6 imagens).
 // Usa as mesmas fontes e as mesmas regras de comparação da página do deputado.
 
+import { porCentoPresenca } from "./presenca";
 import { comparar, mediana } from "./comparar";
 import {
   anoAtual,
@@ -25,7 +26,8 @@ export type DadosPost = {
   profissoes: string[];
   trajetoria: PassoTrajetoria[];
   ano: number;
-  presenca: { dias: number; sessoes: number; media: number } | null;
+  /** dias de sessoes (dias em que devia estar); porCento e media (da Câmara) em %. */
+  presenca: { dias: number; sessoes: number; porCento: number; media: number } | null;
   votos: {
     ano: number;
     total: number;
@@ -121,10 +123,12 @@ export async function dadosDoPost(id: number): Promise<DadosPost | null> {
   const meu = todos.find((n) => n.id === id)!;
 
   // Presença.
-  const comPresenca = todos.filter((n) => n.dias_presente != null);
+  // Em %, porque cada deputado tem a sua base (ausências justificadas e dias fora do cargo não contam).
+  const todasPresencas = todos.map(porCentoPresenca).filter((v): v is number => v != null);
+  const meuPorCento = porCentoPresenca(meu);
   const presenca =
-    meu.dias_presente != null && meu.dias_sessao != null
-      ? { dias: meu.dias_presente, sessoes: meu.dias_sessao, media: comparar(meu.dias_presente, comPresenca.map((n) => n.dias_presente!)).media }
+    meu.dias_presente != null && meu.dias_sessao != null && meuPorCento != null
+      ? { dias: meu.dias_presente, sessoes: meu.dias_sessao, porCento: meuPorCento, media: comparar(meuPorCento, todasPresencas).media }
       : null;
 
   // Votações: o ano atual; o anterior só se ainda não votou neste ano.

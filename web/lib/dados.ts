@@ -6,7 +6,7 @@ import * as exemplo from "./exemplo";
 import { buscar, temBanco } from "./supabase";
 import { anoDeChegada, corrigirHistorico } from "./trajetoria";
 import type {
-  BemPorTipo, DeclaracaoBens, DetalheDeputado, Deputado, GastoCategoria, Indicadores, PresencaMes, ResumoVotacoes, VotoDetalhe,
+  AusenciaJustificada, BemPorTipo, DeclaracaoBens, DetalheDeputado, Deputado, GastoCategoria, Indicadores, PresencaMes, ResumoVotacoes, VotoDetalhe,
 } from "./tipos";
 
 export const usandoExemplo = !temBanco;
@@ -38,14 +38,56 @@ export const anoAtual = cache(async (): Promise<number> => {
   return ultimo[0]?.ano ?? doDia;
 });
 
+type LinhaPresenca = {
+  id_deputado: number;
+  dias_presente: number;
+  dias_sessao: number;
+  dias_no_cargo: number | null;
+  dias_justificados: number;
+};
+
+/** Presença do ano. Antes da carga da frequência oficial, as colunas novas ainda não existem: lê só as antigas. */
+async function buscarPresencas(ano: number): Promise<LinhaPresenca[]> {
+  try {
+    return await buscar<LinhaPresenca>(
+      "resumo_presenca", "id_deputado,dias_presente,dias_sessao,dias_no_cargo,dias_justificados", { ano: `eq.${ano}` },
+    );
+  } catch {
+    const antigas = await buscar<{ id_deputado: number; dias_presente: number; dias_sessao: number }>(
+      "resumo_presenca", "id_deputado,dias_presente,dias_sessao", { ano: `eq.${ano}` },
+    );
+    return antigas.map((p) => ({ ...p, dias_no_cargo: null, dias_justificados: 0 }));
+  }
+}
+
+/**
+ * A presença de um deputado: dias em que esteve e dias em que devia estar (no cargo e sem ausência
+ * justificada). Sem registro no ano (por exemplo, ainda não tinha assumido), devolve presença zero
+ * só quando o ano já tem dados.
+ */
+function presencaDoDeputado(p: LinhaPresenca | undefined, diasPlenario: number | null) {
+  if (diasPlenario === null) {
+    return { dias_presente: null, dias_sessao: null, dias_plenario: null, dias_no_cargo: null, dias_justificados: 0 };
+  }
+  if (!p) {
+    return { dias_presente: 0, dias_sessao: diasPlenario, dias_plenario: diasPlenario, dias_no_cargo: diasPlenario, dias_justificados: 0 };
+  }
+  const noCargo = p.dias_no_cargo ?? p.dias_sessao;
+  return {
+    dias_presente: p.dias_presente,
+    dias_sessao: Math.max(noCargo - (p.dias_justificados ?? 0), 0),
+    dias_plenario: diasPlenario,
+    dias_no_cargo: noCargo,
+    dias_justificados: p.dias_justificados ?? 0,
+  };
+}
+
 /** Presença, projetos e gastos de cada deputado em exercício, no ano pedido. */
 export const indicadores = cache(async (ano: number): Promise<Indicadores[]> => {
   if (!temBanco) return exemplo.indicadoresExemplo(ano);
   const [lista, presencas, proposicoes, gastos] = await Promise.all([
     listarDeputados(),
-    buscar<{ id_deputado: number; dias_presente: number; dias_sessao: number }>(
-      "resumo_presenca", "id_deputado,dias_presente,dias_sessao", { ano: `eq.${ano}` },
-    ),
+    buscarPresencas(ano),
     buscar<{ id_deputado: number; total: number; como_primeiro_autor: number; viraram_lei: number; em_tramitacao: number; arquivadas: number }>(
       "resumo_proposicoes", "id_deputado,total,como_primeiro_autor,viraram_lei,em_tramitacao,arquivadas",
     ),
@@ -54,16 +96,15 @@ export const indicadores = cache(async (ano: number): Promise<Indicadores[]> => 
   const presencaPor = new Map(presencas.map((p) => [p.id_deputado, p]));
   const proposicoesPor = new Map(proposicoes.map((p) => [p.id_deputado, p]));
   const gastosPor = new Map(gastos.map((g) => [g.id_deputado, Number(g.total)]));
-  // Dias com sessão no ano: o mesmo para todos; pega de quem tiver registro.
-  const diasSessao = presencas[0]?.dias_sessao ?? null;
+  // Dias com votação no plenário no ano: o mesmo para todos; pega de quem tiver registro.
+  const diasPlenario = presencas[0]?.dias_sessao ?? null;
   return lista.map((d) => {
     const p = proposicoesPor.get(d.id);
     return {
       id: d.id,
       sigla_uf: d.sigla_uf,
       sigla_partido: d.sigla_partido,
-      dias_presente: presencaPor.get(d.id)?.dias_presente ?? (diasSessao === null ? null : 0),
-      dias_sessao: diasSessao,
+      ...presencaDoDeputado(presencaPor.get(d.id), diasPlenario),
       projetos: p?.total ?? 0,
       como_primeiro_autor: p?.como_primeiro_autor ?? 0,
       viraram_lei: p?.viraram_lei ?? 0,
@@ -128,21 +169,40 @@ export async function categoriasDoDeputado(id: number, ano: number): Promise<Gas
 export async function presencaMensal(id: number, ano: number): Promise<PresencaMes[] | null> {
   if (!temBanco) return exemplo.presencaMensalExemplo(id, ano);
   try {
+    type Mes = { mes: number; dias_presente: number; dias_no_cargo: number | null; dias_justificados: number };
+    const filtro = { ano: `eq.${ano}`, id_deputado: `eq.${id}` };
     const [sessoes, presencas] = await Promise.all([
       buscar<{ mes: number; dias_sessao: number }>("resumo_sessoes_mensal", "mes,dias_sessao", { ano: `eq.${ano}` }),
-      buscar<{ mes: number; dias_presente: number }>(
-        "resumo_presenca_mensal", "mes,dias_presente", { ano: `eq.${ano}`, id_deputado: `eq.${id}` },
+      buscar<Mes>("resumo_presenca_mensal", "mes,dias_presente,dias_no_cargo,dias_justificados", filtro).catch(async () =>
+        (await buscar<{ mes: number; dias_presente: number }>("resumo_presenca_mensal", "mes,dias_presente", filtro))
+          .map((p) => ({ ...p, dias_no_cargo: null, dias_justificados: 0 })),
       ),
     ]);
     if (sessoes.length === 0) return null;
-    return Array.from({ length: 12 }, (_, i) => ({
-      mes: i + 1,
-      dias_sessao: sessoes.find((s) => s.mes === i + 1)?.dias_sessao ?? 0,
-      dias_presente: presencas.find((p) => p.mes === i + 1)?.dias_presente ?? 0,
-    }));
+    // Com a frequência oficial, todo mês com votação tem linha para quem estava no cargo:
+    // mês sem linha quer dizer fora do cargo (0 dias no cargo).
+    const oficial = presencas.some((p) => p.dias_no_cargo != null);
+    return Array.from({ length: 12 }, (_, i) => {
+      const p = presencas.find((x) => x.mes === i + 1);
+      return {
+        mes: i + 1,
+        dias_sessao: sessoes.find((s) => s.mes === i + 1)?.dias_sessao ?? 0,
+        dias_presente: p?.dias_presente ?? 0,
+        dias_justificados: p?.dias_justificados ?? 0,
+        dias_no_cargo: oficial ? p?.dias_no_cargo ?? 0 : null,
+      };
+    });
   } catch {
     return null;
   }
+}
+
+/** Ausências justificadas do deputado no ano, por motivo (do maior para o menor). */
+export async function ausenciasJustificadas(id: number, ano: number): Promise<AusenciaJustificada[]> {
+  if (!temBanco) return exemplo.ausenciasExemplo(id);
+  return buscar<AusenciaJustificada>(
+    "resumo_ausencias_justificadas", "motivo,dias", { ano: `eq.${ano}`, id_deputado: `eq.${id}` }, "dias.desc",
+  ).catch(() => []);
 }
 
 /** Quantos dias com sessão de votação no plenário houve no ano (para comparar com o ano anterior). */

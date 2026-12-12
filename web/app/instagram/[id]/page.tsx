@@ -142,10 +142,10 @@ function SlideQuemE({ p }: { p: DadosPost }) {
             <div style={{ marginTop: 12, background: "#FFFFFF", borderRadius: 20, padding: "22px 26px", display: "flex", flexDirection: "column", gap: 6 }}>
               <div style={{ fontSize: 22, fontWeight: 500, color: TINTA_2 }}>Presença no plenário em {p.ano}</div>
               <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
-                <span style={{ fontSize: 60, fontWeight: 900, lineHeight: 1, color: corRelacao(p.presenca.dias, p.presenca.media, true) }}>{p.presenca.dias}</span>
+                <span style={{ fontSize: 60, fontWeight: 900, lineHeight: 1, color: corRelacao(p.presenca.porCento, p.presenca.media, true) }}>{p.presenca.dias}</span>
                 <span style={{ fontSize: 26, fontWeight: 500 }}>de {p.presenca.sessoes} dias com votação</span>
               </div>
-              <div style={{ fontSize: 22, color: TINTA_2 }}>média da Câmara: {formatarNumero(Math.round(p.presenca.media))} dias</div>
+              <div style={{ fontSize: 22, color: TINTA_2 }}>{Math.round(p.presenca.porCento)}% · média da Câmara: {Math.round(p.presenca.media)}% dos dias</div>
             </div>
           )}
         </div>

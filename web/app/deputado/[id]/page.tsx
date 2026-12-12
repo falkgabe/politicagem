@@ -11,6 +11,7 @@ import { PresencaMeses } from "@/componentes/PresencaMeses";
 import { type Comparacao, comparar, mediana } from "@/lib/comparar";
 import {
   anoAtual,
+  ausenciasJustificadas,
   bensPorTipo,
   declaracoesDeBens,
   declaracoesDoAno,
@@ -35,6 +36,7 @@ import {
   nomeUf,
   tratamento,
 } from "@/lib/formato";
+import { faltasSemJustificativa, porCentoPresenca, textoMotivos } from "@/lib/presenca";
 import { montarTrajetoria } from "@/lib/trajetoria";
 
 export const revalidate = 3600;
@@ -65,7 +67,7 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
   const pedido = Number(busca.ano);
   const anoGastos = anosComGastos.includes(pedido) ? pedido : anosComGastos.includes(ano) ? ano : anosComGastos.at(-1) ?? ano;
 
-  const [todos, todosAnoGastos, lista, categorias, meses, diasAnoAnterior, declaracoes, votosAtual, votos] = await Promise.all([
+  const [todos, todosAnoGastos, lista, categorias, meses, diasAnoAnterior, declaracoes, votosAtual, votos, motivos] = await Promise.all([
     indicadores(ano),
     indicadores(anoGastos),
     listarDeputados(),
@@ -75,6 +77,7 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
     declaracoesDeBens(d.id),
     resumoVotacoes(ano),
     votosRecentes(d.id, 10),
+    ausenciasJustificadas(d.id, ano),
   ]);
   // Votações: o ano atual; se ainda não houver votações nominais nele (começo do ano), o anterior.
   // Usa o ano atual; só volta ao ano anterior se o deputado ainda não votou neste ano (por exemplo, em janeiro).
@@ -105,9 +108,12 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
   const nomeUfDep = nomeUf(d.sigla_uf);
 
   // Comparações do resumo.
-  const comPresenca = todos.filter((n) => n.dias_presente != null);
-  const cPresenca =
-    meu.dias_presente != null ? comparar(meu.dias_presente, comPresenca.map((n) => n.dias_presente!)) : null;
+  // Presença em %: cada deputado tem a sua base (dias em que devia estar), então comparamos proporções.
+  const comPresenca = todos.filter((n) => porCentoPresenca(n) != null);
+  const meuPorCento = porCentoPresenca(meu);
+  const cPresenca = meuPorCento != null ? comparar(meuPorCento, comPresenca.map((n) => porCentoPresenca(n)!)) : null;
+  const minhasFaltas = faltasSemJustificativa(meu);
+  const foraDoCargo = meu.dias_plenario != null && meu.dias_no_cargo != null ? meu.dias_plenario - meu.dias_no_cargo : 0;
   const cProjetos = comparar(meu.projetos, todos.map((n) => n.projetos));
   const cLeis = comparar(meu.viraram_lei, todos.map((n) => n.viraram_lei));
   const cGastos = comparar(meu.gastos_ano, mesmoEstado.map((n) => n.gastos_ano));
@@ -176,9 +182,6 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
 
   const trajetoria = montarTrajetoria(dados.historico, dados.mandatosExternos, d.sigla_uf);
   const desde = dados.historico[0]?.data_hora.slice(0, 4);
-  const afastadoNoAno = dados.historico.some(
-    (e) => e.data_hora.startsWith(String(ano)) && (/licen|afast/i.test(e.situacao ?? "") || /licen|afast/i.test(e.descricao ?? "")),
-  );
   // Os projetos da Câmara só estão nos dados a partir de 2003: quem chegou antes é contado desde 2003.
   const INICIO_PROJETOS = 2003;
   const desdeProjetos = desde ? Math.max(Number(desde), INICIO_PROJETOS) : INICIO_PROJETOS;
@@ -283,19 +286,24 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
               <LinhaComparacao
                 rotulo="Presença no plenário"
                 valor={String(meu.dias_presente)}
-                complemento={`de ${meu.dias_sessao} dias com votação${meu.dias_sessao ? ` (${Math.round((meu.dias_presente! / meu.dias_sessao) * 100)}%)` : ""}`}
+                complemento={`de ${meu.dias_sessao} dias com votação (${Math.round(cPresenca.valor)}%)`}
+                textoValor={`${Math.round(cPresenca.valor)}%`}
                 c={cPresenca}
                 sentido="mais-e-melhor"
                 nome={d.nome}
                 rotuloMedia="Média da Câmara"
-                textoMedia={formatarNumero(Math.round(cPresenca.media * 10) / 10)}
-                escala={meu.dias_sessao}
-                maior={maiorDe(cPresenca, comPresenca, (n) => n.dias_presente, (v) => `${v} dias`)}
+                textoMedia={`${Math.round(cPresenca.media)}%`}
+                escala={100}
+                maior={maiorDe(cPresenca, comPresenca, (n) => porCentoPresenca(n), (v) => `${Math.round(v)}% dos dias`)}
                 leitura={
                   <>
                     Em {ano}, até {ultimoMesPresenca ? MESES_LONGOS[ultimoMesPresenca - 1] : "agora"}, o plenário teve{" "}
-                    {meu.dias_sessao} dias com sessão de votação, e {d.nome} esteve em {meu.dias_presente}. A média da
-                    Câmara é de {formatarNumero(cPresenca.media)} dias. Veja mês a mês na aba{" "}
+                    {meu.dias_plenario} dias com sessão de votação.{" "}
+                    {foraDoCargo > 0 && `${d.nome} não estava no cargo em ${foraDoCargo} deles. `}
+                    {meu.dias_justificados > 0 && `Teve ${meu.dias_justificados} ${meu.dias_justificados === 1 ? "ausência justificada" : "ausências justificadas"}${motivos.length ? ` (${textoMotivos(motivos)})` : ""}, que não contam como falta. `}
+                    Dos {meu.dias_sessao} dias em que devia estar, esteve em {meu.dias_presente}
+                    {minhasFaltas ? ` e faltou sem justificativa em ${minhasFaltas}` : ""}. A média da Câmara é de{" "}
+                    {Math.round(cPresenca.media)}% dos dias. Veja mês a mês na aba{" "}
                     <Link href={`/deputado/${d.id}?aba=presenca`} scroll={false}>Presença</Link>.
                   </>
                 }
@@ -455,18 +463,34 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
             <p className="explica">
               Um quadrado por dia com sessão de votação.{" "}
               <span className="chave"><span className="dia-mini presente" /> esteve</span> ·{" "}
-              <span className="chave"><span className="dia-mini falta" /> não registrou presença</span>
+              <span className="chave"><span className="dia-mini justificada" /> ausência justificada</span> ·{" "}
+              <span className="chave"><span className="dia-mini falta" /> faltou sem justificativa</span>
+              {foraDoCargo > 0 && (
+                <>
+                  {" "}· <span className="chave"><span className="dia-mini fora" /> não estava no cargo</span>
+                </>
+              )}
             </p>
             <PresencaMeses meses={meses ?? []} ateMes={ultimoMesPresenca} />
+            {meu.dias_sessao != null && (
+              <dl className="presenca-conta">
+                <div><dt>Esteve</dt><dd>{meu.dias_presente} dias</dd></div>
+                <div><dt>Ausências justificadas</dt><dd>{meu.dias_justificados} {meu.dias_justificados === 1 ? "dia" : "dias"}</dd></div>
+                <div><dt>Faltas sem justificativa</dt><dd>{minhasFaltas ?? 0} {minhasFaltas === 1 ? "dia" : "dias"}</dd></div>
+                {foraDoCargo > 0 && <div><dt>Fora do cargo</dt><dd>{foraDoCargo} {foraDoCargo === 1 ? "dia" : "dias"}</dd></div>}
+              </dl>
+            )}
+            {motivos.length > 0 && meu.dias_justificados > 0 && (
+              <p className="explica">
+                Motivos das ausências justificadas, segundo a Câmara: {textoMotivos(motivos)}.
+              </p>
+            )}
             <p className="explica">
-              Só contam os dias com sessão de votação no plenário; reuniões de comissão ficam de fora.
+              Só contam os dias com sessão de votação no plenário; reuniões de comissão ficam de fora. Ausência
+              justificada é a que a Câmara aceita como justificada: licença médica, licença-maternidade, missão oficial
+              autorizada ou decisão da Mesa. Ela não conta como falta, nem na porcentagem nem na comparação com a média.
               {anoEleitoral && " Em ano de eleição, a Câmara quase não vota entre agosto e outubro, durante a campanha."}
               {diasAnoAnterior != null && ` Em ${ano - 1}, foram ${diasAnoAnterior} dias com votação no ano todo.`}
-            </p>
-            <p className="ranking-cuidado" style={{ background: "var(--branco)", border: "1px solid var(--linha)" }}>
-              <strong>Atenção:</strong> licenças médicas, licença-maternidade, missões oficiais e faltas justificadas
-              ainda não aparecem separadas das faltas: um dia de licença aparece como &quot;não registrou presença&quot;.
-              {afastadoNoAno && ` O histórico da Câmara registra licença ou afastamento de ${d.nome} em ${ano}: parte dos dias sem presença pode ser isso.`}
             </p>
           </section>
         ))}
