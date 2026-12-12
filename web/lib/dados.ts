@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import * as exemplo from "./exemplo";
 import { buscar, temBanco } from "./supabase";
+import { anoDeChegada, corrigirHistorico } from "./trajetoria";
 import type {
   BemPorTipo, DeclaracaoBens, DetalheDeputado, Deputado, GastoCategoria, Indicadores, PresencaMes, ResumoVotacoes, VotoDetalhe,
 } from "./tipos";
@@ -95,7 +96,7 @@ export const detalhe = cache(async (id: number): Promise<DetalheDeputado | null>
   return {
     deputado,
     gastosMensais: gastosMensais.map((g) => ({ ...g, total: Number(g.total) })),
-    historico,
+    historico: corrigirHistorico(historico),
     mandatosExternos,
     profissoes: profissoes.map((p) => p.titulo),
   };
@@ -255,17 +256,36 @@ export async function categoriasDoAno(ano: number): Promise<{ id_deputado: numbe
   return linhas.filter((l) => atuais.has(l.id_deputado)).map((l) => ({ ...l, total: Number(l.total) }));
 }
 
+const AFASTAMENTO = /licen|afast/i;
+
 /**
- * O ano em que cada deputado em exercício chegou à Câmara: o primeiro registro do histórico dele
- * (o mesmo "Na Câmara desde" da página do deputado).
+ * Para cada deputado em exercício: o ano em que chegou à Câmara (o mesmo "Na Câmara desde" da página do
+ * deputado) e os anos em que o histórico registra licença ou afastamento do mandato.
  */
-export const inicioNaCamara = cache(async (): Promise<Map<number, number>> => {
+export const resumoHistorico = cache(async (): Promise<Map<number, { desde: number | null; anosAfastado: Set<number> }>> => {
   const ids = (await listarDeputados()).map((d) => d.id);
-  if (!temBanco) return new Map(ids.map((id, i) => [id, [1999, 2007, 2011, 2015, 2019, 2023][i % 6]]));
-  const linhas = await buscar<{ id_deputado: number; data_hora: string }>(
-    "deputados_historico", "id_deputado,data_hora", { id_deputado: `in.(${ids.join(",")})` }, "data_hora.asc",
+  if (!temBanco) {
+    return new Map(ids.map((id, i) => [id, { desde: [1995, 2007, 2011, 2015, 2019, 2023][i % 6], anosAfastado: new Set(i % 7 === 3 ? [2026] : []) }]));
+  }
+  const linhas = await buscar<{ id_deputado: number; data_hora: string; id_legislatura: number | null; situacao: string | null; descricao: string | null }>(
+    "deputados_historico", "id_deputado,data_hora,id_legislatura,situacao,descricao", { id_deputado: `in.(${ids.join(",")})` },
   ).catch(() => []);
+  const porDeputado = new Map<number, typeof linhas>();
+  for (const l of linhas) porDeputado.set(l.id_deputado, [...(porDeputado.get(l.id_deputado) ?? []), l]);
+  const resumo = new Map<number, { desde: number | null; anosAfastado: Set<number> }>();
+  for (const [id, h] of porDeputado) {
+    const corrigido = corrigirHistorico(h);
+    const anosAfastado = new Set(
+      corrigido.filter((e) => AFASTAMENTO.test(e.situacao ?? "") || AFASTAMENTO.test(e.descricao ?? "")).map((e) => Number(e.data_hora.slice(0, 4))),
+    );
+    resumo.set(id, { desde: anoDeChegada(corrigido), anosAfastado });
+  }
+  return resumo;
+});
+
+/** O ano em que cada deputado em exercício chegou à Câmara. */
+export const inicioNaCamara = cache(async (): Promise<Map<number, number>> => {
   const inicio = new Map<number, number>();
-  for (const l of linhas) if (!inicio.has(l.id_deputado)) inicio.set(l.id_deputado, Number(l.data_hora.slice(0, 4)));
+  for (const [id, r] of await resumoHistorico()) if (r.desde) inicio.set(id, r.desde);
   return inicio;
 });

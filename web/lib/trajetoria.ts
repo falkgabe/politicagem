@@ -15,6 +15,27 @@ export function inicioLegislatura(n: number): number {
   return 2023 - (57 - n) * 4;
 }
 
+/**
+ * Corrige um defeito do histórico da API da Câmara: para mandatos antigos (por exemplo, 1995–1999), ela às
+ * vezes manda um registro com a data de 01/02/2023 em vez da data do mandato. Registros com data depois do
+ * fim da legislatura são descartados quando a legislatura tem outros registros, ou levados para o início da
+ * legislatura quando são o único sinal dela. Devolve o histórico em ordem de data.
+ */
+export function corrigirHistorico<T extends { data_hora: string; id_legislatura: number | null }>(historico: T[]): T[] {
+  const fora = (e: T) => e.id_legislatura != null && e.data_hora.slice(0, 10) >= `${inicioLegislatura(e.id_legislatura) + 4}-02-01`;
+  const legislaturasComDataBoa = new Set(historico.filter((e) => !fora(e)).map((e) => e.id_legislatura));
+  return historico
+    .filter((e) => !fora(e) || !legislaturasComDataBoa.has(e.id_legislatura))
+    .map((e) => (fora(e) ? { ...e, data_hora: `${inicioLegislatura(e.id_legislatura!)}-02-01T00:00:00` } : e))
+    .sort((a, b) => a.data_hora.localeCompare(b.data_hora));
+}
+
+/** Ano de chegada à Câmara a partir do histórico (já corrigido ou não). */
+export function anoDeChegada(historico: { data_hora: string; id_legislatura: number | null }[]): number | null {
+  const primeiro = corrigirHistorico(historico)[0];
+  return primeiro ? Number(primeiro.data_hora.slice(0, 4)) : null;
+}
+
 const AFASTADO = /licen|afast|suplência|fim.de.mandato|fim_mandato|vacân/i;
 
 /** Título legível para uma saída do mandato. A Câmara às vezes manda códigos como "FIM_MANDATO". */
