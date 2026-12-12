@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 /** Quando o bloco aparece na tela, ganha a classe "visivel": é ela que dispara as animações no CSS. */
-export function useVisivel<T extends Element>(margem = "0px 0px -15% 0px") {
+export function useVisivel<T extends Element>(margem = "0px") {
   const ref = useRef<T>(null);
   const [visivel, setVisivel] = useState(false);
   useEffect(() => {

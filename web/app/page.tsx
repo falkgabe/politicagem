@@ -18,8 +18,7 @@ export default async function Inicio() {
   const partidos = new Set(lista.map((d) => d.sigla_partido).filter(Boolean)).size;
   const rostos = exemplos.slice(0, 6);
   const fracaoNunca = n.totalDeputados ? n.nuncaViraramLei / n.totalDeputados : 0;
-  // Em quantos de cada 10: arredonda para a frase ficar fácil de ler.
-  const deCadaDez = Math.round(fracaoNunca * 10);
+  const porCentoNunca = Math.round(fracaoNunca * 100);
   const comPresenca = n.diasSessao != null;
   const entreUmETodos = n.totalDeputados - n.abaixoDeTresQuartos - n.presentesEmTodos;
 
@@ -53,7 +52,7 @@ export default async function Inicio() {
             </p>
             <p className="fato-texto">
               deputados em exercício <strong>nunca tiveram um projeto transformado em lei</strong>, nem como coautores.
-              {deCadaDez > 0 && ` São ${deCadaDez} de cada 10.`}
+              {porCentoNunca > 0 && ` São ${porCentoNunca}% da Câmara.`}
             </p>
             <div className="fato-pontos" aria-hidden="true">
               {Array.from({ length: n.totalDeputados }, (_, i) => (
