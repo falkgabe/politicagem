@@ -86,3 +86,16 @@ def test_contagens_no_banco():
             assert cur.fetchone()[0] == 2
             cur.execute("select redes_sociais from deputados_perfil")
             assert len(cur.fetchone()[0]) == 2
+
+
+def test_historico_de_mandatos_antigos_ganha_a_data_da_legislatura():
+    # Como vem da API para Laura Carneiro: legislaturas antigas com data 01/02/2023.
+    def h(data, leg, desc=""):
+        return {"dataHora": data, "idLegislatura": leg, "descricaoStatus": desc}
+
+    linhas = perfil.linhas_historico(74856, [
+        h("2023-02-01T00:00", 57, "Posse"), h("2023-02-01T00:00", 56), h("2021-06-17T12:45", 56, "Posse de Suplente"),
+        h("2003-02-01T00:00", 52), h("2023-02-01T00:00", 52), h("2023-02-01T00:00", 51), h("2023-02-01T00:00", 50),
+    ])
+    datas = sorted((l[1].year, l[2]) for l in linhas)
+    assert datas == [(1995, 50), (1999, 51), (2003, 52), (2021, 56), (2023, 57)]
