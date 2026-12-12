@@ -7,7 +7,7 @@ export default function NaoEncontrado() {
       <p>
         Não achamos o que você procurava. Por enquanto, o Brasilidados mostra só os deputados em exercício hoje.
       </p>
-      <p><Link href="/">Ver todos os deputados</Link></p>
+      <p><Link href="/deputados">Ver todos os deputados</Link></p>
     </section>
   );
 }
