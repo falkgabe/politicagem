@@ -351,7 +351,7 @@ a.ranking-linha:hover strong { text-decoration: underline; }
 .ranking-completo[open] summary { margin-bottom: 8px; }
 /* Três links no topo: no celular pequeno, menos espaço entre eles para caberem numa linha só. */
 .topo nav a { white-space: nowrap; }
-@media (max-width: 420px) { .topo nav { gap: 0; } .topo nav a { padding: 0 7px; font-size: 14px; } .topo .marca { font-size: 22px; } }
+@media (max-width: 420px) { .topo nav { gap: 0; } .topo nav a { padding: 0 6px; font-size: 14px; } .topo .marca { font-size: 22px; } }
 
 /* Escolha do tema do ranking: o tema em destaque dentro de uma frase, com a lista por cima. */
 .seletor-frase { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }

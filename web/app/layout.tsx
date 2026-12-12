@@ -30,6 +30,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
               <span className="marca-verde">brasili</span><span className="marca-azul">dados</span>
             </Link>
             <nav aria-label="Principal">
+              <Link href="/">Início</Link>
               <Link href="/deputados">Deputados</Link>
               <Link href="/partidos">Partidos</Link>
               <Link href="/rankings">Rankings</Link>
