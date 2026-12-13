@@ -74,6 +74,7 @@ export function indicadoresExemplo(ano: number): Indicadores[] {
       })(),
       projetos,
       como_primeiro_autor: Math.round(projetos * (0.2 + sorteio(i + 4) * 0.5)),
+      leis_como_primeiro_autor: Math.round(leis * sorteio(i + 5)),
       viraram_lei: leis,
       arquivadas: Math.round(projetos * 0.3),
       em_tramitacao: Math.max(0, projetos - leis - Math.round(projetos * 0.3)),

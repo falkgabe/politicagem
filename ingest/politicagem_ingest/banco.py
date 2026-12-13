@@ -355,8 +355,8 @@ RESUMOS = (
         "resumo_proposicoes",
         """
         insert into resumo_proposicoes (id_deputado, total, como_primeiro_autor, viraram_lei, arquivadas,
-            em_tramitacao)
-        select id_deputado, total, como_primeiro_autor, viraram_lei, arquivadas, em_tramitacao
+            em_tramitacao, leis_como_primeiro_autor)
+        select id_deputado, total, como_primeiro_autor, viraram_lei, arquivadas, em_tramitacao, leis_como_primeiro_autor
         from proposicoes_resumo_deputado
         """,
     ),

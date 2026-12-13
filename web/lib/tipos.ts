@@ -43,6 +43,8 @@ export type Indicadores = {
   projetos: number;
   /** Projetos em que é o primeiro a assinar (autor principal), não só coautor. */
   como_primeiro_autor: number;
+  /** Leis aprovadas em que é o autor principal. Null enquanto o banco ainda não tem a coluna. */
+  leis_como_primeiro_autor: number | null;
   viraram_lei: number;
   em_tramitacao: number;
   arquivadas: number;

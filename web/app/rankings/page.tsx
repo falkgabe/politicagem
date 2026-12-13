@@ -20,9 +20,9 @@ const INICIO_PROJETOS = 2003;
 const ANO_BENS = 2022;
 const QUANTOS = 10;
 
-type Tema = "presenca" | "leis" | "projetos" | "autor" | "gastos" | "categoria" | "bens";
-const TEMAS: Tema[] = ["presenca", "leis", "projetos", "autor", "gastos", "categoria", "bens"];
-const TEMAS_DE_PROJETO: Tema[] = ["leis", "projetos", "autor"];
+type Tema = "presenca" | "leis" | "leisautor" | "projetos" | "autor" | "gastos" | "categoria" | "bens";
+const TEMAS: Tema[] = ["presenca", "leis", "leisautor", "projetos", "autor", "gastos", "categoria", "bens"];
+const TEMAS_DE_PROJETO: Tema[] = ["leis", "leisautor", "projetos", "autor"];
 
 function slug(texto: string): string {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -43,6 +43,8 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
   const inicio = new Map([...historico].filter(([, r]) => r.desde).map(([id, r]) => [id, r.desde!]));
   const diasSessao = numeros.find((n) => n.dias_plenario != null)?.dias_plenario ?? 0;
   const porId = new Map(numeros.map((n) => [n.id, n]));
+  // O corte das leis por autor principal só aparece depois que o banco tiver a coluna nova.
+  const temLeisAutor = numeros.some((n) => n.leis_como_primeiro_autor != null && n.leis_como_primeiro_autor > 0);
   const deProjeto = TEMAS_DE_PROJETO.includes(tema);
   // Nos temas de projetos, o leitor pode trocar o total da carreira pela média por ano na Câmara,
   // para comparar quem chegou ontem com quem está lá há 20 anos.
@@ -64,6 +66,7 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
     { valor: "presenca", nome: `Presença no plenário em ${ano}`, curto: "Presença", grupo: "Presença" },
     { valor: "leis", nome: "Projetos que viraram lei", curto: "Viraram lei", grupo: "Projetos" },
     { valor: "projetos", nome: "Projetos apresentados", curto: "Apresentados", grupo: "Projetos" },
+    ...(temLeisAutor ? [{ valor: "leisautor", nome: "Leis como autor principal", curto: "Leis como autor principal", grupo: "Projetos" as const }] : []),
     { valor: "autor", nome: "Projetos como autor principal", curto: "Como autor principal", grupo: "Projetos" },
     { valor: "gastos", nome: "Gasto total com a cota", curto: "Total", grupo: "Gastos da cota" },
     ...tipos.map((t) => ({ valor: `tipo:${t.slug}`, nome: `Gastos com ${t.nome.charAt(0).toLowerCase()}${t.nome.slice(1)}`, curto: t.nome, grupo: "Gastos da cota" as const })),
@@ -85,7 +88,7 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
   } else {
     for (const n of numeros) {
       const bruto =
-        tema === "presenca" ? porCentoInteiro(n) ?? 0 : tema === "leis" ? n.viraram_lei : tema === "projetos" ? n.projetos : tema === "autor" ? n.como_primeiro_autor : n.gastos_ano;
+        tema === "presenca" ? porCentoInteiro(n) ?? 0 : tema === "leis" ? n.viraram_lei : tema === "leisautor" ? n.leis_como_primeiro_autor ?? 0 : tema === "projetos" ? n.projetos : tema === "autor" ? n.como_primeiro_autor : n.gastos_ano;
       valorPor.set(n.id, porAno ? bruto / anosNaConta(n.id) : bruto);
     }
   }
@@ -105,8 +108,10 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
           ? textoPresenca(porId.get(d.id))
           : tema === "projetos" && porId.get(d.id)
           ? `${formatarNumero(porId.get(d.id)!.como_primeiro_autor)} como autor principal`
+          : tema === "leis" && !porAno && temLeisAutor && porId.get(d.id)
+          ? `${formatarNumero(porId.get(d.id)!.leis_como_primeiro_autor ?? 0)} como autor principal`
           : porAno
-            ? `${formatarNumero(tema === "leis" ? porId.get(d.id)?.viraram_lei ?? 0 : tema === "autor" ? porId.get(d.id)?.como_primeiro_autor ?? 0 : porId.get(d.id)?.projetos ?? 0)} ${tema === "leis" ? "leis" : "projetos"} em ${anosNaConta(d.id)} ${anosNaConta(d.id) === 1 ? "ano" : "anos"}`
+            ? `${formatarNumero(tema === "leis" ? porId.get(d.id)?.viraram_lei ?? 0 : tema === "leisautor" ? porId.get(d.id)?.leis_como_primeiro_autor ?? 0 : tema === "autor" ? porId.get(d.id)?.como_primeiro_autor ?? 0 : porId.get(d.id)?.projetos ?? 0)} ${tema === "leis" || tema === "leisautor" ? "leis" : "projetos"} em ${anosNaConta(d.id)} ${anosNaConta(d.id) === 1 ? "ano" : "anos"}`
             : undefined,
     }))
     .sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome, "pt-BR"));
@@ -166,7 +171,15 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
       mais: "Os que mais tiveram projetos transformados em lei",
       menos: "Os que menos tiveram, entre os que aprovaram algum",
       zero: `${zerados} dos ${total} deputados em exercício não tiveram nenhum projeto transformado em lei.`,
-      cuidado: "Quem está há mais tempo na Câmara teve mais tempo para aprovar projetos (o ano de chegada aparece ao lado de cada nome). Coautoria conta: uma lei assinada por muitos deputados conta para todos eles.",
+      cuidado: "Quem está há mais tempo na Câmara teve mais tempo para aprovar projetos (o ano de chegada aparece ao lado de cada nome). Coautoria conta: uma lei assinada por muitos deputados conta para todos eles (por isso mostramos quantas foram como autor principal, e há um tema só para elas).",
+    },
+    leisautor: {
+      titulo: "Leis como autor principal",
+      explica: `Só as leis aprovadas em que o deputado é o primeiro a assinar o projeto, o autor da ideia, desde ${INICIO_PROJETOS} (toda a carreira na Câmara). Ter assinado como coautor não conta aqui.`,
+      mais: "Os que mais tiveram leis aprovadas como autor principal",
+      menos: "Os que menos tiveram, entre os que aprovaram alguma",
+      zero: `${zerados} dos ${total} deputados em exercício não tiveram nenhuma lei aprovada como autor principal.`,
+      cuidado: "Quem está há mais tempo na Câmara teve mais tempo para aprovar leis. Uma lei também depende de acordo com outros deputados, do Senado e da sanção do presidente: o autor principal não aprova nada sozinho.",
     },
     projetos: {
       titulo: "Projetos apresentados",
