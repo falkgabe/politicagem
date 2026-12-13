@@ -20,7 +20,7 @@ export default async function Inicio() {
   const fracaoNunca = n.totalDeputados ? n.nuncaViraramLei / n.totalDeputados : 0;
   const porCentoNunca = Math.round(fracaoNunca * 100);
   const comPresenca = n.diasSessao != null;
-  const entreUmETodos = n.totalDeputados - n.abaixoDeTresQuartos - n.presentesEmTodos;
+  const entreUmECinco = n.totalDeputados - n.comMaisDeCincoFaltas - n.presentesEmTodos;
 
   return (
     <div className="capa">
@@ -69,29 +69,29 @@ export default async function Inicio() {
           {comPresenca && (
             <Revelar className="fato">
               <p className="fato-numero">
-                <NumeroAnimado valor={n.abaixoDeTresQuartos} /> <span>deputados</span>
+                <NumeroAnimado valor={n.presentesEmTodos} /> <span>de {n.totalDeputados}</span>
               </p>
               <p className="fato-texto">
-                estiveram em <strong>menos de 3 de cada 4 dias de votação</strong> no plenário em {n.ano}. Foram{" "}
-                {n.diasSessao} dias com votação; {formatarNumero(n.presentesEmTodos)} deputados não faltaram a nenhum.
+                deputados <strong>não faltaram sem justificativa a nenhum dos {n.diasSessao} dias de votação</strong> no
+                plenário em {n.ano}. {formatarNumero(n.comMaisDeCincoFaltas)} faltaram mais de 5 dias.
               </p>
               <div className="fato-faixa" aria-hidden="true">
-                <span className="parte-ruim" style={{ flexGrow: n.abaixoDeTresQuartos }} />
-                <span className="parte-meio" style={{ flexGrow: Math.max(entreUmETodos, 0) }} />
+                <span className="parte-ruim" style={{ flexGrow: n.comMaisDeCincoFaltas }} />
+                <span className="parte-meio" style={{ flexGrow: Math.max(entreUmECinco, 0) }} />
                 <span className="parte-bom" style={{ flexGrow: n.presentesEmTodos }} />
               </div>
               <p className="fato-legenda" aria-hidden="true">
-                <span><i className="parte-ruim" />menos de 75%</span>
-                <span><i className="parte-meio" />75% ou mais</span>
+                <span><i className="parte-ruim" />mais de 5 faltas</span>
+                <span><i className="parte-meio" />1 a 5 faltas</span>
                 <span><i className="parte-bom" />nenhuma falta</span>
               </p>
               <p className="fato-nota">
-                Ausências justificadas, como licença médica e missão oficial, não contam como falta
+                Somadas, foram {formatarNumero(n.faltasSemJustificativa)} faltas sem justificativa
                 {n.ausenciasJustificadas > 0 &&
-                  ` (foram ${formatarNumero(n.ausenciasJustificadas)}, de ${formatarNumero(n.comAusenciaJustificada)} deputados)`}
+                  ` e ${formatarNumero(n.ausenciasJustificadas)} ausências justificadas (licença médica, missão oficial), que não contam como falta`}
                 . Quem assumiu no meio do ano é contado só a partir da posse.
               </p>
-              <Link className="fato-link" href="/deputados">Veja a presença de cada deputado →</Link>
+              <Link className="fato-link" href="/rankings?tema=presenca">Quem mais e quem menos esteve presente →</Link>
             </Revelar>
           )}
 

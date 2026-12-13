@@ -6,7 +6,7 @@ import { SeletorTema, type OpcaoTema } from "@/componentes/SeletorTema";
 import { mediana } from "@/lib/comparar";
 import { anoAtual, categoriasDoAno, declaracoesDoAno, indicadores, listarDeputados, resumoHistorico } from "@/lib/dados";
 import { formatarNumero, formatarReais, formatarReaisCurto, nomeCategoria } from "@/lib/formato";
-import { porCentoPresenca } from "@/lib/presenca";
+import { porCentoInteiro } from "@/lib/presenca";
 import type { Indicadores } from "@/lib/tipos";
 
 export const metadata: Metadata = {
@@ -85,7 +85,7 @@ export default async function Rankings({ searchParams }: { searchParams: Promise
   } else {
     for (const n of numeros) {
       const bruto =
-        tema === "presenca" ? porCentoPresenca(n) ?? 0 : tema === "leis" ? n.viraram_lei : tema === "projetos" ? n.projetos : tema === "autor" ? n.como_primeiro_autor : n.gastos_ano;
+        tema === "presenca" ? porCentoInteiro(n) ?? 0 : tema === "leis" ? n.viraram_lei : tema === "projetos" ? n.projetos : tema === "autor" ? n.como_primeiro_autor : n.gastos_ano;
       valorPor.set(n.id, porAno ? bruto / anosNaConta(n.id) : bruto);
     }
   }

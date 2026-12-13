@@ -4,7 +4,7 @@
 import { type Comparacao, comparar, mediana } from "./comparar";
 import { anoAtual, declaracoesDoAno, indicadores, listarDeputados, resumoVotacoes } from "./dados";
 import { formatarNumero, formatarReaisCurto, nomeUf } from "./formato";
-import { porCentoPresenca } from "./presenca";
+import { porCentoInteiro, porCentoPresenca } from "./presenca";
 
 // Eleição em que todos os deputados atuais declararam bens (a que os elegeu para este mandato).
 export const ANO_BENS = 2022;
@@ -25,6 +25,9 @@ export type Destaques = {
   /** Deputados com pelo menos uma ausência justificada no ano, e o total dessas ausências. */
   comAusenciaJustificada: number;
   ausenciasJustificadas: number;
+  /** Faltas sem justificativa: total de dias somando todos, e quantos deputados faltaram mais de 5 dias. */
+  faltasSemJustificativa: number;
+  comMaisDeCincoFaltas: number;
   nuncaViraramLei: number;
   comPartidoPorCento: number | null;
   comGovernoPorCento: number | null;
@@ -61,6 +64,8 @@ export async function calcularDestaques(): Promise<Destaques> {
     abaixoDeTresQuartos: comPresenca.filter((n) => n.dias_presente! < n.dias_sessao! * 0.75).length,
     comAusenciaJustificada: numeros.filter((n) => n.dias_justificados > 0).length,
     ausenciasJustificadas: numeros.reduce((s, n) => s + n.dias_justificados, 0),
+    faltasSemJustificativa: comPresenca.reduce((s, n) => s + Math.max(n.dias_sessao! - n.dias_presente!, 0), 0),
+    comMaisDeCincoFaltas: comPresenca.filter((n) => n.dias_sessao! - n.dias_presente! > 5).length,
     nuncaViraramLei: numeros.filter((n) => n.viraram_lei === 0).length,
     comPartidoPorCento: votos ? proporcao(votos.map((v) => [v.com_partido, v.comparaveis_partido])) : null,
     comGovernoPorCento: votos ? proporcao(votos.map((v) => [v.com_governo, v.comparaveis_governo])) : null,
@@ -141,8 +146,8 @@ export async function deputadosDeExemplo(quantos = 12): Promise<DeputadoExemplo[
         {
           rotulo: "Presença no plenário",
           valor: String(n.dias_presente),
-          complemento: `de ${n.dias_sessao} dias com votação (${Math.round(cPresenca.valor)}%)`,
-          textoValor: `${Math.round(cPresenca.valor)}%`,
+          complemento: `de ${n.dias_sessao} dias com votação (${porCentoInteiro(n)}%)`,
+          textoValor: `${porCentoInteiro(n)}%`,
           c: cPresenca,
           sentido: "mais-e-melhor",
           rotuloMedia: "Média da Câmara",

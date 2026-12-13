@@ -36,7 +36,7 @@ import {
   nomeUf,
   tratamento,
 } from "@/lib/formato";
-import { faltasSemJustificativa, porCentoPresenca, textoMotivos } from "@/lib/presenca";
+import { faltasSemJustificativa, porCentoInteiro, porCentoPresenca, textoMotivos } from "@/lib/presenca";
 import { montarTrajetoria } from "@/lib/trajetoria";
 
 export const revalidate = 3600;
@@ -286,8 +286,8 @@ export default async function PaginaDeputado({ params, searchParams }: Props) {
               <LinhaComparacao
                 rotulo="Presença no plenário"
                 valor={String(meu.dias_presente)}
-                complemento={`de ${meu.dias_sessao} dias com votação (${Math.round(cPresenca.valor)}%)`}
-                textoValor={`${Math.round(cPresenca.valor)}%`}
+                complemento={`de ${meu.dias_sessao} dias com votação (${porCentoInteiro(meu)}%)`}
+                textoValor={`${porCentoInteiro(meu)}%`}
                 c={cPresenca}
                 sentido="mais-e-melhor"
                 nome={d.nome}
