@@ -240,10 +240,11 @@ def substituir_patrimonio(con: psycopg.Connection, ano: int, ligadas: dict, bens
     return len(linhas_cand)
 
 
-def substituir_frequencia(con: psycopg.Connection, ano: int, linhas: list[tuple]) -> int:
-    """Regrava a frequência oficial de um ano (presença, ausência justificada e o motivo, ausência)."""
+def substituir_frequencia(con: psycopg.Connection, dias: list, linhas: list[tuple]) -> int:
+    """Regrava a frequência oficial dos dias consultados (presença, ausência justificada e motivo, ausência)."""
     with con.cursor() as cur:
-        cur.execute("delete from presenca_plenario_dia where ano = %s", (ano,))
+        if dias:
+            cur.execute("delete from presenca_plenario_dia where dia = any(%s)", (list(dias),))
         if linhas:
             cur.executemany(
                 "insert into presenca_plenario_dia (ano, dia, id_deputado, frequencia, justificativa)"
