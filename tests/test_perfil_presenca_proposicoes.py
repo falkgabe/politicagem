@@ -81,7 +81,8 @@ def test_contagens_no_banco():
             cur.execute("select id_deputado, dias_presente, dias_sessao from presenca_plenario_anual order by id_deputado")
             assert cur.fetchall() == [(74371, 2, 2), (204379, 1, 2)]
             cur.execute("select * from proposicoes_resumo_deputado order by id_deputado")
-            assert cur.fetchall() == [(74371, 2, 2, 1, 0, 1), (204379, 1, 0, 1, 0, 0)]
+            # Última coluna: leis como autor principal. 204379 só assinou como coautor a que virou lei.
+            assert cur.fetchall() == [(74371, 2, 2, 1, 0, 1, 1), (204379, 1, 0, 1, 0, 0, 0)]
             cur.execute("select count(*) from deputados_historico")
             assert cur.fetchone()[0] == 2
             cur.execute("select redes_sociais from deputados_perfil")

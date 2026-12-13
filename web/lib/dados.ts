@@ -88,8 +88,14 @@ export const indicadores = cache(async (ano: number): Promise<Indicadores[]> => 
   const [lista, presencas, proposicoes, gastos] = await Promise.all([
     listarDeputados(),
     buscarPresencas(ano),
-    buscar<{ id_deputado: number; total: number; como_primeiro_autor: number; viraram_lei: number; em_tramitacao: number; arquivadas: number }>(
-      "resumo_proposicoes", "id_deputado,total,como_primeiro_autor,viraram_lei,em_tramitacao,arquivadas",
+    // A coluna das leis como autor principal chega com a migração 0012 (aplicada na carga noturna);
+    // até lá, lê sem ela para a página não quebrar.
+    buscar<{ id_deputado: number; total: number; como_primeiro_autor: number; viraram_lei: number; em_tramitacao: number; arquivadas: number; leis_como_primeiro_autor?: number }>(
+      "resumo_proposicoes", "id_deputado,total,como_primeiro_autor,viraram_lei,em_tramitacao,arquivadas,leis_como_primeiro_autor",
+    ).catch(() =>
+      buscar<{ id_deputado: number; total: number; como_primeiro_autor: number; viraram_lei: number; em_tramitacao: number; arquivadas: number; leis_como_primeiro_autor?: number }>(
+        "resumo_proposicoes", "id_deputado,total,como_primeiro_autor,viraram_lei,em_tramitacao,arquivadas",
+      ),
     ),
     buscar<{ id_deputado: number; total: number }>("resumo_gastos_anual", "id_deputado,total", { ano: `eq.${ano}` }),
   ]);
@@ -107,6 +113,7 @@ export const indicadores = cache(async (ano: number): Promise<Indicadores[]> => 
       ...presencaDoDeputado(presencaPor.get(d.id), diasPlenario),
       projetos: p?.total ?? 0,
       como_primeiro_autor: p?.como_primeiro_autor ?? 0,
+      leis_como_primeiro_autor: p ? p.leis_como_primeiro_autor ?? null : 0,
       viraram_lei: p?.viraram_lei ?? 0,
       em_tramitacao: p?.em_tramitacao ?? 0,
       arquivadas: p?.arquivadas ?? 0,
