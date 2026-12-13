@@ -12,6 +12,13 @@ export function porCentoPresenca(n: Pick<Indicadores, "dias_presente" | "dias_se
   return Math.min((n.dias_presente / n.dias_sessao) * 100, 100);
 }
 
+/** Porcentagem arredondada para exibir e agrupar empates: 100% só para quem não faltou nenhum dia. */
+export function porCentoInteiro(n: Pick<Indicadores, "dias_presente" | "dias_sessao">): number | null {
+  const v = porCentoPresenca(n);
+  if (v == null) return null;
+  return n.dias_presente! >= n.dias_sessao! ? 100 : Math.min(99, Math.round(v));
+}
+
 /** Faltas sem justificativa: dias em que devia estar e não registrou presença. */
 export function faltasSemJustificativa(n: Pick<Indicadores, "dias_presente" | "dias_sessao">): number | null {
   if (n.dias_presente == null || n.dias_sessao == null) return null;
